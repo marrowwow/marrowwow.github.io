@@ -11,6 +11,7 @@ pc  <- function(x) paste0(round(x * 100, 1), "%"); pc0 <- function(x) paste0(rou
 
 weights_changelog <- tribble(
   ~version, ~date,        ~change,
+  "1.1.0",  "2026-12-01", "Expertise if you weave Overpower: it removes the dodges Overpower needs, so it's worth well under half the weight the book's rotation gives it (from the Abilities chapter's sims). The exchange rates, the map and the conclusion now say which rotation they're for.",
   "1.0.1",  "2026-11-19", "Exchange rates rise as you gear up, not fall: crit's weight grows faster than attack power's.",
   "1.0.0",  "2026-11-19", "First version: what a stat weight is (the slope of your damage in one stat's direction), why it changes with your gear, and the attack table and damage formula behind each stat (attack power, weapon DPS, crit, hit, expertise, haste and weapon skill). The weights at each phase, the landscape of crit and hit, exchange rates in attack power, an interactive map of the best stat for your next rating points, and how to use weights to compare gear. All simmed in wowsims."
 )
@@ -370,7 +371,7 @@ ph_ap %>% filter(stat %in% sw_order) %>%
   knitr::kable(caption = "The weight of each stat at each phase, in damage per second, and in brackets as much attack power as it's worth. Every phase has 7% hit from gear and no buffs.")
 ```
 
-With phase 2-like gear, 1% crit is worth `r f0(ape("crit"))` attack power, 1% expertise `r f0(ape("exp"))`, 1% hit `r f0(ape("hit"))` and 1% haste `r f0(ape("haste"))`. A point of weapon DPS is worth `r f0(ape("dps"))` attack power, and +5 weapon skill `r f0(ape("skill5"))`.
+With phase 2-like gear, 1% crit is worth `r f0(ape("crit"))` attack power, 1% expertise `r f0(ape("exp"))`, 1% hit `r f0(ape("hit"))` and 1% haste `r f0(ape("haste"))`. A point of weapon DPS is worth `r f0(ape("dps"))` attack power, and +5 weapon skill `r f0(ape("skill5"))`. These are for the book's rotation; if you weave Overpower, expertise is worth much less ([below](#weights-overpower)).
 
 The rates rise as you gear up: from pre-BiS-like to phase 4-like gear, 1% crit goes from `r f0(ape("crit", "Pre-BiS"))` attack power to `r f0(ape("crit", "Phase 4"))`. Both weights grow, but crit's grows faster: from `r f1(wp("crit", "Pre-BiS"))` to `r f1(wp("crit", "Phase 4"))` damage per second (`r pc0(wp("crit", "Phase 4") / wp("crit", "Pre-BiS") - 1)` more), while attack power's goes from `r f2(wp("ap", "Pre-BiS"))` to `r f2(wp("ap", "Phase 4"))` (`r pc0(wp("ap", "Phase 4") / wp("ap", "Pre-BiS") - 1)` more). A crit adds one more hit's damage, so crit's weight grows with the size of your hits, and better weapons and more attack power make them much bigger. Attack power's weight only grows as more of your swings land and crit.
 
@@ -387,11 +388,49 @@ s2000 %>% transmute(crit, hit, Crit = w_crit / w_ap, Hit = w_hit / w_ap, Experti
   labs(x = "Crit", y = "Hit from gear")
 ```
 
+## Expertise if you weave Overpower {#weights-overpower}
+
+```{r setup-weights-overpower, include=FALSE}
+# The raid warrior's expertise runs from the Abilities chapter (data/overpower.R): 0% to 7% expertise, with the gear
+# sim's rotation and with its Overpower weaving switched off. The book's warrior above uses the book's rotation, which
+# has no Overpower, so its expertise weight is the "without" one.
+source("data/overpower.R")
+wo_ex <- overpower_expertise() %>% select(rotation, expertise, dps, overpowers) %>%
+  pivot_wider(names_from = rotation, values_from = c(dps, overpowers))
+wo_cap <- 0.065
+wo_at <- function(e, col) wo_ex[[col]][near(wo_ex$expertise, e)]
+wo_per_pct <- function(r) (wo_at(wo_cap, paste0("dps_", r)) - wo_at(0, paste0("dps_", r))) / (wo_cap * 100)
+wo_ratio <- wo_per_pct("weave") / wo_per_pct("none")
+# Where expertise ranks per 1% among the percent stats at phase 2, before and after the Overpower correction
+wo_rank <- function() {
+  ranked <- function(exp) names(sort(c(Crit = ape("crit"), Expertise = exp, Hit = ape("hit"), Haste = ape("haste")), decreasing = TRUE))
+  ord <- c("first", "second", "third", "fourth")
+  before <- match("Expertise", ranked(ape("exp"))); after <- match("Expertise", ranked(ape("exp") * wo_ratio))
+  below <- setdiff(ranked(ape("exp") * wo_ratio)[seq_len(after - 1)], ranked(ape("exp"))[seq_len(before - 1)])
+  if (after == before) return(sprintf("Per 1%%, it stays %s of the four percent stats.", ord[after]))
+  sprintf("Per 1%%, that drops it from %s to %s of the four percent stats, behind %s.", ord[before], ord[after],
+          knitr::combine_words(tolower(ranked(ape("exp") * wo_ratio)[seq_len(after - 1)])))
+}
+```
+
+Every weight in this chapter is for the book's rotation: Bloodthirst, Whirlwind and Heroic Strike. Most Fury warriors also weave Overpower (the [Rotation chapter](#rotation) shows why), and that changes one stat a lot: **expertise**.
+
+Overpower can only be cast after the boss dodges, and expertise removes dodges. So for a warrior who weaves Overpower, every dodge expertise removes is an attack that lands, but also an Overpower lost. At `r pc(wo_cap)` expertise the boss never dodges, and Overpower is gone.
+
+The [Abilities chapter](#overpower) measures this on the raid warrior (pre-raid gear and raid buffs), with and without Overpower weaving:
+
+- **Without Overpower,** 1% expertise is worth about `r f1(wo_per_pct("none"))` damage per second, all the way to `r pc(wo_cap)`.
+- **With Overpower,** it's worth about `r f1(wo_per_pct("weave"))`, **`r pc0(wo_ratio)` of that.** Each 1% takes away about `r f1((wo_at(0, "overpowers_weave") - wo_at(0.03, "overpowers_weave")) / 3)` Overpowers a fight.
+
+So if you weave Overpower, count expertise at about `r pc0(wo_ratio)` of the weights and exchange rates in this chapter: with phase 2-like gear, roughly `r f0(ape("exp") * wo_ratio)` attack power per 1% instead of `r f0(ape("exp"))`. `r wo_rank()` It still never hurts: every bit of expertise adds some damage.
+
+Weapon skill takes a little off dodge too (0.1% per point), so it costs a few Overpowers as well. Most of its value is in glancing blows, though, which have nothing to do with Overpower.
+
 ## Your gear {#weights-your-gear}
 
-On gear, crit, hit, haste and expertise come as ratings. One percent costs `r f0(rating_per_pct[["crit"]])` crit rating, or `r f0(rating_per_pct[["hit"]])` hit, haste or expertise rating, so comparing them per percent flatters crit. Per point of rating, which is what an item actually gives you, the map below shows which stat pays most next. Hover over your crit and hit to read every weight there, and use the slider for your attack power.
+On gear, crit, hit, haste and expertise come as ratings. One percent costs `r f0(rating_per_pct[["crit"]])` crit rating, or `r f0(rating_per_pct[["hit"]])` hit, haste or expertise rating, so comparing them per percent flatters crit. Per point of rating, which is what an item actually gives you, the map below shows which stat pays most next. Hover over your crit and hit to read every weight there, and use the slider for your attack power. The map is for the book's rotation: if you weave Overpower, expertise is worth about `r pc0(wo_ratio)` of what it shows.
 
-```{r weights-pick, fig.cap="The stat that adds the most damage per point of rating, for every combination of crit and hit from gear. Hover for every weight at that point, per 1% and in attack power. The slider sets your attack power. 58 DPS weapons, no buffs.", out.width="100%", fig.height=5.5}
+```{r weights-pick, fig.cap="The stat that adds the most damage per point of rating, for every combination of crit and hit from gear, with the book's rotation (no Overpower weaving). Hover for every weight at that point, per 1% and in attack power. The slider sets your attack power. 58 DPS weapons, no buffs.", out.width="100%", fig.height=5.5}
 best_cols <- c(Crit = "#d7301f", Hit = "#fdae61", Expertise = "#7fcdbb", Haste = "#2c7fb8")
 pick <- sw_grid %>%
   mutate(r_crit = w_crit / rating_per_pct[["crit"]], r_hit = w_hit / rating_per_pct[["hit"]],
@@ -468,12 +507,13 @@ For anything like that, sim both setups. The book's gear sim does it with wowsim
 ## Conclusion
 
 1. **A stat weight is a slope, and it depends on your gear.** One number per stat is the slope at one spot.
-2. **With phase 2-like gear, crit is the best stat per percent:** 1% crit is worth `r f0(ape("crit"))` attack power, ahead of expertise (`r f0(ape("exp"))`), hit (`r f0(ape("hit"))`) and haste (`r f0(ape("haste"))`). Per point of rating on gear, the gap is smaller, since crit costs `r f0(rating_per_pct[["crit"]])` rating per 1% and the others `r f0(rating_per_pct[["hit"]])`.
+2. **With phase 2-like gear, crit is the best stat per percent:** 1% crit is worth `r f0(ape("crit"))` attack power, ahead of expertise (`r f0(ape("exp"))`), hit (`r f0(ape("hit"))`) and haste (`r f0(ape("haste"))`). Per point of rating on gear, the gap is smaller, since crit costs `r f0(rating_per_pct[["crit"]])` rating per 1% and the others `r f0(rating_per_pct[["hit"]])`. If you weave Overpower, expertise is worth only about `r pc0(wo_ratio)` of its number here.
 3. **Crit pays twice,** in damage and in rage, until it hits the ceiling: the share of white swings left after misses, dodges and glancing blows. With `r pc0(sw_hit0)` hit, that's about `r pc0(sw_ceiling())` crit. Past it, crit is worth much less.
 4. **Hit, expertise and weapon skill make room for crit.** Each raises the crit ceiling, so near the ceiling they make your crit worth more.
 5. **Hit is worth less past 8%,** where your abilities stop missing, and **expertise is worth nothing past `r pc(sw_table()$dodge)`,** where there are no dodges left.
-6. **+5 weapon skill is worth `r f0(ape("skill5"))` attack power** with phase 2-like gear, mostly because glancing blows do 85% damage instead of 65%. Skill keeps paying well up to about +8, then very little.
-7. **Use weights for small swaps, and a sim for big ones:** weapons, set bonuses, and anything that crosses a cap.
+6. **Overpower weaving cuts expertise to less than half.** Every dodge expertise removes is an Overpower lost, so a weaving warrior should count it at about `r pc0(wo_ratio)` of its weight here.
+7. **+5 weapon skill is worth `r f0(ape("skill5"))` attack power** with phase 2-like gear, mostly because glancing blows do 85% damage instead of 65%. Skill keeps paying well up to about +8, then very little.
+8. **Use weights for small swaps, and a sim for big ones:** weapons, set bonuses, and anything that crosses a cap.
 
 ## Changelog {#weights-changelog}
 

@@ -4,6 +4,7 @@
 # Reuses `phases`, `C60`, `forever_draws`, `n_fights` and the fight simulator from the earlier chapters.
 abilities_changelog <- tribble(
   ~version, ~date,        ~change,
+  "4.1.0",  "2026-12-01", "Added Sunder Armor (what each stack is worth, how fast 1 to 4 warriors get it to 5 stacks, what that costs the warrior who does it, and Expose Armor, which takes off the same armor) and Overpower (its damage per rage once the stance swaps are counted, why the swap limit is 45 rage, and how expertise takes Overpower away) and Rend (its attack power scaling, crits and armor-ignoring ticks in Forever, why it matters more on a boss with high armor, and how it keeps up as you gear). Simmed in wowsims with the raid warrior (pre-raid gear and raid buffs). Removed the list of things to test, which the launched game has settled.",
   "4.0.1",  "2026-11-19", "Wording: the gear phases are modeled on what warriors wore in Classic, since Forever's gear isn't known yet, so the chapter now says phase 2-like gear (and so on) instead of phase 2. No numbers change.",
   "4.0.0",  "2026-11-18", "Forever's fights (damage per rage across the phases, the whole-fight shares, Whirlwind first, and the execute phase) are now simmed in wowsims (github.com/wowsims/forever), the community simulator the book follows as the source of truth. Classic stays on our simulator. Whirlwind costs 25 in Forever (Raging Blows isn't in the launch tree), Heroic Strike is rank 8, and Improved Execute takes Execute to 10 rage, as in wowsims.",
   "3.1.0",  "2026-11-04", "The 2 Nov tree (Blizzard's 2 Nov development notes, the launch build): Improved Whirlwind cuts Whirlwind's cooldown to 8 seconds and adds 30% to its damage, Reckless Swings adds 1.33 rage per second, and Flurry gives 30%. Whirlwind does more damage per rage than before, and Forever has more rage for Heroic Strike and Execute.",
@@ -444,15 +445,283 @@ Without Improved Execute, the typical Execute uses about the same rage in both g
 
 Improved Execute helps both games: `r round((ex("Forever", "Phase 2", "exec_dps", "2/2") / ex("Forever", "Phase 2", "exec_dps") - 1) * 100)`% to Forever's Execute damage with phase 2-like gear, and `r round((ex("Classic", "Phase 2", "exec_dps", "2/2") / ex("Classic", "Phase 2", "exec_dps") - 1) * 100)`% in Classic. A cheaper Execute can be pressed sooner after each one, so you get more of them (`r round(ex("Forever", "Phase 2", "per_min", "2/2"), 1)` a minute instead of `r round(ex("Forever", "Phase 2", "per_min"), 1)` in Forever), each carrying the full 600 base damage. Either way, Execute is one of the clearest places where the two games' rage differs: in Classic, gear gave you many more Executes, and in Forever it gives you a few more, only through crit.
 
-## What to test
+## Sunder Armor {#sunder-armor}
 
-Neither ability could be learned in the beta, which was capped at level 30. Now that the game has launched, these are the things to check in the logs:
+```{r setup-sunder, include=FALSE}
+# Everything here is Forever, simmed in wowsims with the raid warrior (data/sunder.R): pre-raid gear, raid buffs with
+# Windfury, the gear sim's rotation, and the boss's armor set by hand for each number of stacks.
+source("data/sunder.R")
+# The number formatters from Rage on Crit, defined again so the chapter also renders on its own (a preview)
+f1 <- function(x) sprintf("%.1f", x); pc <- function(x) paste0(round(x * 100, 1), "%"); pc0 <- function(x) paste0(round(x * 100), "%")
+sa <- sunder_results()
+sa_stacks <- sa$stacks %>% mutate(gain = dps / dps[1] - 1, step = dps - lag(dps), step_pct = step / dps[1])
+sa_dps <- sa_stacks$dps                                    # damage per second at 0 to 5 stacks
+sa_full <- sa_dps[6] / sa_dps[1] - 1                       # what all 5 stacks are worth
+sa_stamp <- wowsims_stamp(sa)
+sa_minor <- 505                                            # Faerie Fire or Curse of Recklessness (only one applies)
+sa_armor <- function(k) sunder_boss_armor - sa_minor - sunder_armor_per_stack * k
+sa_taken <- function(k) 1 - sa_armor(k) / (sa_armor(k) + 5500)   # the share of a physical hit armor lets through
 
-1. **Bloodthirst's damage:** is it 45% of attack power plus 48 at rank 4? Hits against a mob with known armor, at a known attack power, would settle it.
-2. **Whirlwind's off-hand hit:** does it do half damage, does Dual Wield Specialization's +25% apply, and does it roll separately from the main hand? (wowsims says yes to all three, and Whirlwind costs 25.)
-3. **Whirlwind's speed:** does it use a normalised speed (2.4 for one-handers) or the weapon's real speed?
-4. **Crits:** do Bloodthirst and Whirlwind crits trigger Flurry (see the [Flurry chapter](#flurry))?
-5. **Improved Whirlwind:** is the cooldown 8 seconds, and does the 30% apply to both hands' hits on a single target?
+# Doing it yourself: the rotation suite's runs with no armor debuff from the raid (data/rotation.R)
+sa_rot <- rotation_results()$results %>% filter(test == "sunder")
+sa_self <- sa_rot$dps[sa_rot$variant == "self: stack to 5 first + refresh"]
+sa_restack <- sa_rot$dps[sa_rot$variant == "self: stack to 5 first, re-stack on drop"]
+
+# How fast the stacks go up with 1 to 4 warriors
+sa_p <- sunder_land()
+sa_ramp <- map_dfr(1:4, sunder_ramp, p = sa_p)
+sa_full_by <- sa_ramp %>% filter(stacks == 5) %>% select(warriors, round, time, prob)
+sa_ramp_tbl <- sa_full_by %>% group_by(warriors) %>%
+  summarise(fastest = min(time[prob > 0]), half = min(time[prob >= 0.5]), sure = min(time[prob >= 0.9]), .groups = "drop") %>%
+  mutate(cost = map_dbl(warriors, ~ sunder_ramp_cost(filter(sa_ramp, warriors == .x), sa_dps)))
+```
+
+Sunder Armor costs 15 rage and takes 450 armor off the boss per stack, up to 5 stacks (2,250 armor), for 30 seconds. It does no damage, but every physical hit anyone lands on the boss gets stronger: white swings, Bloodthirst, Whirlwind, Execute, Windfury, and the rogues' and hunters' attacks too.
+
+Two things about Forever's armor debuffs, from wowsims:
+
+- **Sunder Armor and Expose Armor don't stack.** Only one of them is on the boss at a time. A rogue's Expose Armor at 5 combo points takes off as much armor as 5 Sunders: our warrior does `r f1(sa$expose$dps)` damage per second with it, and `r f1(sa_dps[6])` with 5 Sunders. If your raid has a rogue keeping it up, nobody needs to Sunder.
+- **Faerie Fire and Curse of Recklessness don't stack either.** Each takes off `r sa_minor` armor in Forever, so with either one up, the boss has `r format(sa_armor(0), big.mark = ",")` armor before Sunder and `r sa_armor(5)` after 5 stacks.
+
+This section is about a raid with no rogue on Expose Armor: 1 to 4 warriors, and someone has to Sunder. The numbers are for the raid warrior from the [Rotation chapter](#rotation-warrior) (pre-raid gear, raid buffs with Windfury, the same boss), and the rotation never casts Sunder itself here: each stack is simmed as 450 less armor on the boss, so we measure the armor alone.
+
+*`r sa_stamp`.*
+
+### Each stack is worth more than the last
+
+```{r sunder-stacks, fig.cap="How much more damage our warrior does with each stack of Sunder Armor than with none, adding one stack at a time. Each bar is what that stack adds, as a share of the damage with no stacks. One boss, with Faerie Fire or Curse of Recklessness up and nothing else on its armor.", fig.height=3.6, fig.width=10}
+sa_stacks %>% filter(stacks > 0) %>%
+  ggplot(aes(factor(stacks), step_pct)) +
+  geom_col(width = 0.6, fill = "#2c7fb8") +
+  geom_text(aes(label = sprintf("+%.1f%%", step_pct * 100)), vjust = -0.5, size = 3.5) +
+  scale_y_continuous(labels = scales::percent, expand = expansion(mult = c(0, 0.12))) +
+  labs(x = "Stack of Sunder Armor", y = "Damage this stack adds")
+```
+
+All 5 stacks add **`r pc(sa_full)`** to our warrior's damage, and each stack adds more than the one before: the first `r pc(sa_stacks$step_pct[2])`, the fifth `r pc(sa_stacks$step_pct[6])`. That's the armor formula. The share of a physical hit that gets through armor $A$ is
+
+$$
+\text{damage taken} = 1 - \frac{A}{A + 5500}
+$$
+
+against a level 60 attacker. Every stack takes off the same 450 armor, but each takes it off a smaller total, so each is a bigger share of what's left. With `r format(sa_armor(0), big.mark = ",")` armor, the boss lets `r pc0(sa_taken(0))` of a physical hit through; with 5 stacks, `r pc0(sa_taken(5))`. That's `r pc0(sa_taken(5) / sa_taken(0) - 1)` more damage per hit. The whole fight gains a little less, `r pc(sa_full)`, since about a tenth of our warrior's damage ignores armor anyway: Deep Wounds and Rend bleed, and Heart of Wyrmthalak's Flame Lash is fire.
+
+**So the fifth stack is the most valuable one.** Stopping at 4 stacks gives up `r pc(sa_stacks$step_pct[6])` of your damage, more than any other stack would.
+
+### How fast the stacks go up
+
+From behind the boss, Sunder Armor can miss or be dodged, but not parried. With 8% hit, a yellow attack never misses a level 63 boss, so the only way it fails is the boss's 6.5% dodge: each Sunder lands **`r pc(sa_p)`** of the time. (With no hit from gear, it's `r pc(sunder_land(0))`.) A failed Sunder costs a global cooldown, so the stacks go up in a race between how many warriors are sundering and how often the boss dodges.
+
+Say every warrior in the raid presses Sunder Armor on every global cooldown from the pull, until there are 5 stacks. Each round of Sunders goes out 1.5 seconds after the last, and the number that have landed after a few rounds follows a binomial distribution:
+
+```{r sunder-ramp, fig.cap="The chance the boss has all 5 stacks of Sunder Armor, by the time of each round of Sunders after the pull, with 1 to 4 warriors all pressing Sunder on every global cooldown. Each Sunder lands 93.5% of the time (8% hit, the boss dodges 6.5%).", fig.height=4, fig.width=10}
+sa_cols <- c(`1` = "#fdae61", `2` = "#41b6c4", `3` = "#2c7fb8", `4` = "#253494")
+sa_full_by %>% bind_rows(tibble(warriors = 1:4, round = 0, time = -1.5, prob = 0)) %>%
+  mutate(warriors = factor(warriors)) %>%
+  ggplot(aes(time, prob, colour = warriors)) +
+  geom_step(linewidth = 1) +
+  scale_colour_manual(values = sa_cols, labels = function(k) paste(k, if_else(k == "1", "warrior", "warriors")), name = NULL) +
+  scale_x_continuous(breaks = seq(0, 16.5, 1.5), limits = c(0, 16.5)) +
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = "Seconds after the pull", y = "Chance of 5 stacks") +
+  theme(legend.position = "bottom")
+```
+
+```{r}
+sa_ramp_tbl %>%
+  transmute(Warriors = warriors, `Fastest possible` = sprintf("%.1f s", fastest),
+            `Half the time by` = sprintf("%.1f s", half), `9 times in 10 by` = sprintf("%.1f s", sure),
+            `Damage lost while stacking` = sprintf("%.1f%%", cost * 100)) %>%
+  knitr::kable(caption = "How soon the boss has 5 stacks of Sunder Armor after the pull, with every warrior pressing Sunder on every global cooldown until it does. The last column is the damage the stacking costs everyone's physical attacks, against having 5 stacks from the first second, over a 3-minute fight.")
+```
+
+- **One warrior** needs at least 5 global cooldowns, so the earliest is `r f1(sa_ramp_tbl$fastest[1])` seconds, and 9 times in 10 it takes up to `r f1(sa_ramp_tbl$sure[1])`. In the meantime the raid's physical damage climbs stack by stack, which costs `r sprintf("%.1f%%", sa_ramp_tbl$cost[1] * 100)` of a 3-minute fight.
+- **Two warriors** halve that, and **three or four** almost always have 5 stacks after the second round, at `r f1(sa_ramp_tbl$sure[3])` seconds. Past two, the gain is small: `r sprintf("%.1f%%", sa_ramp_tbl$cost[2] * 100)` lost with two, `r sprintf("%.1f%%", sa_ramp_tbl$cost[4] * 100)` with four.
+
+The longer the fight, the less the start matters, so on a long boss one warrior stacking alone is fine. On a short fight, or one where the boss resets (a phase where it leaves and comes back), two warriors stacking together is worth it.
+
+### What it costs the warrior who does it
+
+Sundering isn't free: each Sunder is a global cooldown and 15 rage that would have gone to Bloodthirst, Whirlwind, Execute or Heroic Strike. The [Rotation chapter's](#rotation) suite has our warrior keeping Sunder up alone, with no armor debuff from the raid:
+
+```{r}
+tribble(
+  ~`Who keeps Sunder Armor up`,                                       ~dps,
+  "Nobody (no armor debuff)",                                         sa_dps[1],
+  "You: stack to 5, let it drop, stack again",                        sa_restack,
+  "You: stack to 5, then refresh before it runs out",                 sa_self,
+  "Someone else (5 stacks, free for you)",                            sa_dps[6]
+) %>% mutate(`Your damage per second` = f1(dps), `Against no armor debuff` = sprintf("%+.1f%%", (dps / sa_dps[1] - 1) * 100)) %>%
+  select(-dps) %>%
+  knitr::kable(caption = "Our warrior's damage with Sunder Armor kept up by different people, against no armor debuff on the boss.")
+```
+
+- **Sundering pays for itself, even alone.** Keeping 5 stacks up yourself gives you `r pc(sa_self / sa_dps[1] - 1)` more damage than no Sunder at all, after paying for every Sunder.
+- **It costs you `r pc(1 - sa_self / sa_dps[6])` against someone else doing it.** That's the price of the global cooldowns and rage. Meanwhile every other physical attacker in the raid gets the full `r pc(sa_full)` for free, so the raid is far ahead whoever pays.
+- **Refresh it, don't let it drop.** Letting the stacks fall off and building them again costs you `r pc(1 - sa_restack / sa_self)` more than refreshing before it runs out: five global cooldowns every 30 seconds instead of one, and seconds of fewer stacks in between.
+
+In practice: if a rogue keeps Expose Armor up, nobody Sunders. If not, the warrior who's furthest from their own damage (a tank, or a warrior with the weakest gear) takes it, ideally with a second warrior helping on the pull.
+
+## Overpower {#overpower}
+
+```{r setup-overpower, include=FALSE}
+# Forever only, in wowsims with the raid warrior (data/overpower.R). The damage per rage and the swap limits come from
+# the Rotation chapter's suite (data/rotation.R); the expertise runs are this section's own.
+source("data/overpower.R")
+f0 <- function(x) sprintf("%.0f", x)
+op_rr  <- rotation_results()
+op_dps <- function(v) op_rr$raw[[v]]$dps[["mean"]]
+op_gain <- op_dps("baseline | current rotation") / op_dps("overpower | no Overpower") - 1
+op_any <- op_action(op_rr$raw[["overpower | swap at <= 100 rage"]], "Overpower")[["casts"]]
+op_dpr <- overpower_dpr(op_rr)
+op_lim <- overpower_limits(op_rr)
+op_ex  <- overpower_expertise()
+op_stamp <- wowsims_stamp(list(version = attr(op_ex, "version")))
+dpr_of <- function(a) op_dpr$dpr[op_dpr$ability == a]
+op_base <- op_rr$raw[["baseline | current rotation"]]
+op_cast <- op_action(op_base, "Overpower")
+op_crit <- sum(op_base$actions$crits[op_base$actions$name %in% "Overpower"]) / op_cast[["casts"]]
+op_dodges <- sum(op_base$actions$dodges)
+op_lost <- op_stance_loss(op_base) - op_stance_loss(op_rr$raw[["overpower | no Overpower"]])
+hs_net <- dpr_of("Heroic Strike, less the swing it replaces")
+
+# Expertise: DPS at each level with and without the weave, what 1% is worth over the whole range, and Overpower's gain
+ex_w <- op_ex %>% select(rotation, expertise, dps) %>% pivot_wider(names_from = rotation, values_from = dps) %>%
+  mutate(gain = weave / none - 1)
+ex_at <- function(e, col) ex_w[[col]][near(ex_w$expertise, e)]
+ex_cap <- 0.065   # no dodges left
+ex_per_pct <- function(col) (ex_at(ex_cap, col) - ex_at(0, col)) / (ex_cap * 100)
+op_casts_at <- function(e) op_ex$overpowers[op_ex$rotation == "weave" & near(op_ex$expertise, e)]
+```
+
+Overpower can only be cast for 5 seconds after the boss dodges one of your attacks. It needs Battle Stance, costs 5 rage, has a 5-second cooldown, and hits with your main hand's normalized weapon damage plus 35. Improved Overpower (2/2 in the book's build) gives it +50% crit chance, so `r pc0(op_crit)` of our warrior's Overpowers crit, for `r f0(op_cast[["damage"]] / op_cast[["casts"]])` damage each on average. The [Rotation chapter](#rotation-overpower) showed it's the most valuable thing to weave into a Fury rotation, worth `r pc(op_gain)` more damage, as long as you only swap to Battle Stance at 45 rage or less. This section looks at why, and at the stat that takes it away.
+
+The boss dodges our warrior about `r f0(op_dodges)` times in a 3-minute fight, and `r f1(op_cast[["casts"]])` of those dodges become an Overpower. Even swapping at any rage gets only `r f1(op_any)`: a dodge that comes while Overpower is still on its 5-second cooldown, or while the last window is still open, doesn't give you another one.
+
+*`r op_stamp`.*
+
+### Damage per rage
+
+Overpower's tooltip makes it look like the best deal in the game: `r f0(op_cast[["damage"]] / op_cast[["casts"]])` damage for 5 rage. But casting it means two stance swaps, to Battle Stance and back, and each swap throws away any rage above 25. Counted with that rage, it's still the best use of rage you have, but by a much smaller margin:
+
+```{r overpower-dpr, fig.cap="Damage per rage of each ability in our warrior's rotation (pre-raid gear, raid buffs with Windfury, one boss). Grey bars are what the tooltip suggests; blue bars count what the ability really costs: for Overpower and Rend, the rage their stance swaps throw away, and for Heroic Strike, the white swing it replaces, with that swing's damage and rage.", fig.height=4, fig.width=10}
+op_dpr %>% mutate(ability = fct_reorder(ability, dpr)) %>%
+  ggplot(aes(ability, dpr, fill = kind)) +
+  geom_col(width = 0.65) +
+  geom_text(aes(label = f0(dpr)), hjust = -0.2, size = 3.3) +
+  scale_fill_manual(values = c(real = "#2c7fb8", `on paper` = "grey70"), name = NULL) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.1))) +
+  coord_flip() + labs(x = NULL, y = "Damage per rage") +
+  theme(legend.position = "bottom")
+```
+
+- **Overpower, on paper:** `r f0(dpr_of("Overpower, its own 5 rage"))` damage per rage. **Really:** `r f0(dpr_of("Overpower, with the rage the swaps lose"))`, because weaving it throws away `r f0(op_lost)` rage a fight on stance swaps, about `r f0(op_lost / op_cast[["casts"]])` per Overpower. Still more than anything else you spend rage on: Execute (`r f0(dpr_of("Execute"))`), Whirlwind (`r f0(dpr_of("Whirlwind"))`) or Bloodthirst (`r f0(dpr_of("Bloodthirst"))`).
+- **Heroic Strike, on paper:** `r f0(dpr_of("Heroic Strike, its own rage"))`. **Really:** `r f0(hs_net)`. Heroic Strike goes off in place of a main-hand swing, so you lose that swing: its damage, and the rage it would have made, since in Forever only plain swings make rage. It's your weakest use of rage, which is why it only gets what's left over.
+
+### Why 45 rage
+
+Swapping at a higher rage gets you more Overpowers, but each one throws away more rage. Here's what each step up in the limit buys, from the Rotation chapter's tests:
+
+```{r overpower-limit, fig.cap="What each 5 rage you add to the Overpower swap limit buys: the damage of the extra Overpowers, over the extra rage they cost (their own and what the swaps throw away). The dashed line is Heroic Strike's real damage per rage, where the rage would go otherwise.", fig.height=3.8, fig.width=10}
+op_lim %>% filter(!is.na(step_dpr)) %>%
+  mutate(step = factor(paste0(lag(limit, default = 25), " to ", limit), levels = paste0(lag(limit, default = 25), " to ", limit))) %>%
+  ggplot(aes(step, step_dpr)) +
+  geom_col(width = 0.6, fill = "#2c7fb8") +
+  geom_hline(yintercept = hs_net, linetype = "dashed", colour = "grey40") +
+  annotate("text", x = 8.5, y = hs_net, label = "Heroic Strike", vjust = -0.5, size = 3, colour = "grey40") +
+  labs(x = "Raising the swap limit (rage)", y = "Damage per rage of what it adds")
+```
+
+Going from 25 to 30 rage, the extra Overpowers get `r f0(op_lim$step_dpr[op_lim$limit == 30])` damage per rage. Each step after that gets less: `r f0(op_lim$step_dpr[op_lim$limit == 40])` from 35 to 40, and `r f0(op_lim$step_dpr[op_lim$limit == 45])` from 40 to 45, close to Heroic Strike's `r f0(hs_net)`. Past that, an extra Overpower is no better use of rage than a Heroic Strike, and it costs a global cooldown that Bloodthirst or Whirlwind could have had. That's why the rotation's sims peak at 40 to 45 rage.
+
+### Expertise takes Overpower away
+
+Expertise removes dodges, 1% for every `r f0(attr(op_ex, "rating_per_pct"))` expertise rating, and at `r pc(ex_cap)` the boss can't dodge at all. That's good for your damage: fewer attacks wasted. But every dodge it removes is also an Overpower you don't get.
+
+```{r overpower-expertise, fig.cap="How much more damage our warrior does with expertise than with none, with Overpower weaving (blue) and without (grey). With the weave, expertise adds less than half as much: every dodge it removes is also an Overpower lost. At 6.5% the boss never dodges.", fig.height=4, fig.width=10}
+ex_w %>% select(-gain) %>% mutate(across(c(weave, none), ~ .x / .x[near(expertise, 0)] - 1)) %>%
+  pivot_longer(c(weave, none), names_to = "rotation", values_to = "gain") %>%
+  mutate(rotation = recode(rotation, weave = "With Overpower weaving", none = "Without")) %>%
+  filter(expertise <= ex_cap + 1e-9) %>%
+  ggplot(aes(expertise, gain, colour = rotation)) +
+  geom_line(linewidth = 1) + geom_point(size = 1.5) +
+  scale_colour_manual(values = c(`With Overpower weaving` = "#2c7fb8", Without = "grey55"), name = NULL) +
+  scale_x_continuous(labels = scales::percent) + scale_y_continuous(labels = scales::percent) +
+  labs(x = "Expertise", y = "More damage than with no expertise") +
+  theme(legend.position = "bottom")
+```
+
+- **Without Overpower, expertise is worth about `r f1(ex_per_pct("none"))` damage per second per 1%,** the same all the way to `r pc(ex_cap)`: every dodge it removes is an attack that lands.
+- **With Overpower, it's worth about `r f1(ex_per_pct("weave"))` per 1%,** less than half. Each 1% still turns about `r f1((op_dodges) / (ex_cap * 100))` dodges a fight into landed attacks, but it also takes away about `r f1((op_casts_at(0) - op_casts_at(0.03)) / 3)` Overpowers. From 0% to `r pc(ex_cap)`, expertise adds `r pc(ex_at(ex_cap, "weave") / ex_at(0, "weave") - 1)` to a weaving warrior's damage, against `r pc(ex_at(ex_cap, "none") / ex_at(0, "none") - 1)` without the weave.
+- **It never turns negative.** Even with the weave, every bit of expertise adds some damage. It's just a weaker stat than it looks.
+
+The [Stat Weights chapter](#stat-weights) measures expertise for the book's warrior, who doesn't weave Overpower. If you do, count expertise at about half the weight that chapter gives it.
+
+## Rend {#rend}
+
+```{r setup-rend, include=FALSE}
+# Forever only, in wowsims with the raid warrior (data/rend.R). The rotation numbers and damage per rage reuse the
+# Overpower section's (op_rr, op_dpr).
+source("data/rend.R")
+rend_a <- rend_armor()
+rend_p <- rend_ap()
+rend_stamp <- wowsims_stamp(list(version = attr(rend_p, "version")))
+rend_wide <- function(d) d %>% select(setup, rend, dps, rend_dps) %>%
+  pivot_wider(names_from = rend, values_from = c(dps, rend_dps)) %>%
+  transmute(setup, gain = dps_on / dps_off - 1, rend_dps = rend_dps_on, share = rend_dps_on / dps_on)
+rend_aw <- rend_wide(rend_a)
+rend_pw <- rend_wide(rend_p) %>% mutate(extra = as.numeric(setup), ap = raid_sheet()$stats$StatAttackPower + extra)
+ra <- function(s, col) rend_aw[[col]][rend_aw$setup == s]
+rp <- function(x, col) rend_pw[[col]][rend_pw$extra == x]
+rend_cast <- op_action(op_rr$raw[["baseline | current rotation"]], "Rend")
+rend_res <- function(v) op_rr$raw[[v]]$dps[["mean"]]
+rend_gain <- rend_res("rend | Rend outside execute (current)") / rend_res("rend | no Rend") - 1
+rend_exec <- rend_res("rend | Rend also in execute, before Execute") / rend_res("rend | Rend outside execute (current)") - 1
+rend_tick <- function(ap) (21 + 0.02 * ap) * 1.35   # one tick before crits, with Improved Rend 3/3
+```
+
+Rend costs 10 rage, needs Battle Stance (or Defensive), and bleeds the boss every 3 seconds for 21 seconds: 7 ticks. In Classic that was a weak, flat 21 damage a tick. Forever changes three things, all from wowsims:
+
+- **It scales with attack power.** Each tick does 21 damage **plus 2% of your attack power**, read when the tick lands, so attack power you gain partway through (a Crusader proc, say) counts too. With Improved Rend 3/3, which the book's build takes, every tick does 35% more.
+- **Its ticks can crit**, with your melee crit chance.
+- **Its ticks ignore armor**, like every bleed. Deep Wounds is the only other warrior ability that does.
+
+With our warrior's `r format(raid_sheet()$stats$StatAttackPower, big.mark = ",")` attack power, that's about `r f0(rend_tick(raid_sheet()$stats$StatAttackPower))` damage a tick before crits, and each Rend does about `r f0(rend_cast[["damage"]] / rend_cast[["casts"]])` over its 21 seconds once crits and buffs are counted. For 10 rage plus the stance swaps, that's `r f0(dpr_of("Rend, with the rage the swaps lose"))` damage per rage: below Overpower and Execute, above Whirlwind and Bloodthirst (see the [chart above](#overpower)). In the rotation, keeping it up outside the execute phase adds `r pc(rend_gain)` to your damage, and keeping it up during the execute phase too costs `r pc(-rend_exec)`, since every global cooldown there is worth an Execute (see the [Rotation chapter](#rotation-rend)). The execute phase also takes care of the end of the fight: you never start a Rend that won't finish ticking.
+
+*`r rend_stamp`.*
+
+### Rend matters more when armor is high
+
+Everything else you do is cut by the boss's armor. Rend isn't, so the less the raid takes off the boss's armor, the bigger Rend's share of your damage gets:
+
+```{r rend-armor, fig.cap="How much more damage our warrior does with Rend than without it, with the raid's armor debuffs on the boss (Sunder Armor or Expose Armor, and Faerie Fire or Curse of Recklessness) and with none of them.", fig.height=2.8, fig.width=10}
+rend_aw %>% mutate(label = recode(setup, raid = "Raid's armor debuffs up", none = "No armor debuffs"),
+                   label = factor(label, levels = c("No armor debuffs", "Raid's armor debuffs up"))) %>%
+  ggplot(aes(label, gain)) +
+  geom_col(width = 0.55, fill = "#2c7fb8") +
+  geom_text(aes(label = sprintf("+%.1f%%", gain * 100)), hjust = -0.2, size = 3.5) +
+  scale_y_continuous(labels = scales::percent, expand = expansion(mult = c(0, 0.15))) +
+  coord_flip() + labs(x = NULL, y = "More damage with Rend")
+```
+
+With the raid's armor debuffs up, Rend adds `r pc(ra("raid", "gain"))`. On a boss with none of them, it adds `r pc(ra("none", "gain"))`, and its share of your damage goes from `r pc(ra("raid", "share"))` to `r pc(ra("none", "share"))`. Rend's own damage barely changes (`r f1(ra("raid", "rend_dps"))` against `r f1(ra("none", "rend_dps"))` damage per second); everything around it shrinks. So on a boss your raid can't debuff, or before the armor debuffs go up, Rend is worth a little more than usual.
+
+### Rend grows with attack power, but so does everything else
+
+```{r rend-ap, fig.cap="Rend as our warrior's attack power grows: Rend's own damage per second (left), and how much more damage the warrior does with it than without it (right).", fig.height=3.6, fig.width=10}
+rend_pw %>% transmute(ap, `Rend's damage per second` = rend_dps, `More damage with Rend (%)` = gain * 100) %>%
+  pivot_longer(-ap) %>%
+  mutate(name = factor(name, levels = c("Rend's damage per second", "More damage with Rend (%)"))) %>%
+  ggplot(aes(ap, value)) +
+  geom_line(colour = "#2c7fb8", linewidth = 1) + geom_point(colour = "#2c7fb8", size = 1.8) +
+  facet_wrap(~ name, scales = "free_y") +
+  scale_x_continuous(labels = scales::label_comma()) +
+  labs(x = "Attack power on the character sheet", y = NULL)
+```
+
+From `r format(rp(0, "ap"), big.mark = ",")` to `r format(rp(1000, "ap"), big.mark = ",")` attack power, Rend's own damage goes from `r f1(rp(0, "rend_dps"))` to `r f1(rp(1000, "rend_dps"))` damage per second, `r pc0(rp(1000, "rend_dps") / rp(0, "rend_dps") - 1)` more: unlike Classic's, Forever's Rend keeps up with your gear. But Bloodthirst, Whirlwind, Execute and your white swings all grow with attack power too, so what Rend adds to your damage only creeps up, from `r pc(rp(0, "gain"))` to `r pc(rp(1000, "gain"))`. Rend stays about the same small, steady share of your damage at any gear.
+
+So Rend is a modest ability, but a reliable one: about `r pc(rend_gain)` more damage for keeping it up outside the execute phase, a bit more on bosses with high armor, and it never falls behind as you gear up.
 
 ## Changelog {#abilities-changelog}
 

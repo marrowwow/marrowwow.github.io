@@ -63,6 +63,7 @@ rot_variants <- function() {
 #   results  one row per variant: dps, its standard deviation and standard error, casts per fight of the weaved
 #            abilities, and dps_vs_reference / pct_vs_reference against the test's reference
 #   sources  damage per second by source for each variant (see raid_sources)
+#   raw      each variant's full result (actions, rage, ...), named "test | variant"
 rotation_results <- function(iterations = raid_defaults$iterations, seed = raid_defaults$seed) {
   vs <- rot_variants()
   key <- vapply(vs, function(x) rlang::hash(list(x$apl, x$debuffs)), "")
@@ -91,5 +92,7 @@ rotation_results <- function(iterations = raid_defaults$iterations, seed = raid_
   sources <- purrr::map2_dfr(vs, res, function(x, r)
     if (!is.null(r)) dplyr::mutate(r$sources, test = x$test, variant = x$variant, .before = 1))
   done <- Filter(Negate(is.null), res)
-  list(results = results, sources = sources, version = if (length(done)) done[[1]]$version else wowsims_ensure())
+  list(results = results, sources = sources,
+       raw = stats::setNames(res, paste(vapply(vs, `[[`, "", "test"), vapply(vs, `[[`, "", "variant"), sep = " | ")),
+       version = if (length(done)) done[[1]]$version else wowsims_ensure())
 }
