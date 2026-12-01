@@ -77,8 +77,6 @@ src_plot <- function(d) {
 
 The rest of the book uses a short rotation: Bloodthirst, Whirlwind, then Heroic Strike when rage piles up. A real Fury warrior does more. They dance into Battle Stance for Overpower and Rend, and fill gaps with Hamstring. This chapter asks of each of those extras: is it worth it, and when?
 
-The short answer: **all of them pay, but only with the right limits.** The biggest is Overpower, as long as you don't throw away too much rage to cast it.
-
 ## Our warrior {#rotation-warrior}
 
 The rotation's choices depend on rage, on Windfury and on the raid around you, so this chapter's warrior is dressed for a raid. It's the book's warrior (level 60 human, Forever 17/34/0, in Berserker Stance) in pre-raid best-in-slot gear with the usual enchants, with a raid's buffs and consumables, including Windfury Totem. In numbers, from wowsims' character sheet:
@@ -90,13 +88,8 @@ tibble(Stat = c("Attack power", "Crit", "Hit", "Attack speed from haste", "Main-
   knitr::kable(caption = "Our warrior on wowsims' character sheet. Berserker Stance adds 3% crit in the fight, on top of the sheet.")
 ```
 
-Most of the gear is just those stats. Three items do something more:
 
-- **Felstriker** (off hand): now and then, every attack hits and crits for 3 seconds.
-- **Heart of Wyrmthalak** (trinket): Flame Lash, a fire hit about twice a minute.
-- **Counterattack Lodestone** (trinket): its use effect isn't in wowsims yet, so in these sims it's only its stats.
-
-The fight is one level 63 boss for about 3 minutes, with the execute phase below 20% health. **The raid keeps Sunder Armor and Expose Armor on the boss,** so you never cast Sunder Armor yourself here.
+The fight is one level 63 boss for about 3 minutes, with the execute phase below 20% health. **The raid keeps Sunder Armor or Expose Armor on the boss** (they don't stack), so you never cast Sunder Armor yourself here.
 
 With all of this, the current rotation does **`r f1(rot_base)` damage per second.** Most results below are given as a share of that, which tells you more than the raw number: a rule worth 5% with this gear is worth about 5% with yours, even when your damage is higher or lower.
 
@@ -106,21 +99,78 @@ Every variant is simmed over `r format(raid_defaults$iterations, big.mark = ",")
 
 ## The priority list {#rotation-priority}
 
-Each time the global cooldown is free, go down this list and cast the first thing you can:
+Each time the global cooldown is free, start at the top and go down until you reach something you can cast. Cast it, and start again at the top next time.
 
-```{r rotation-priority-table}
-tribble(
-  ~Step, ~`Cast`,                      ~`When`,
-  1,  "Overpower (via Battle Stance)", "After a dodge, if you have 45 rage or less",
-  2,  "Execute",                       "In the execute phase",
-  3,  "Whirlwind",                     "On cooldown",
-  4,  "Bloodthirst",                   "On cooldown",
-  5,  "Heroic Strike",                 "Outside the execute phase at 40 rage or more; in it, only above 60 rage while Bloodthirst and Whirlwind are on cooldown",
-  6,  "Rend (via Battle Stance)",      "Outside the execute phase, when it isn't on the boss",
-  7,  "Berserker Stance",              "When you're in Battle Stance and nothing above needs it",
-  8,  "Hamstring",                     "With Windfury, outside the execute phase, while Bloodthirst and Whirlwind are both on cooldown",
-  9,  "Cooldowns",                     "Potion, Reckless Swings, Bloodrage, Battle Shout"
-) %>% knitr::kable(caption = "The Fury priority list for one boss, with the raid applying Sunder Armor. Go down it each time the global cooldown is free, and cast the first thing you can.")
+```{r rotation-priority-flow}
+# The priority list as a flowchart: one card per step, with the spells' icons (the icon names wowsims uses, from its
+# database, served by Wowhead as on the wowsims site). Tags mark the steps limited to or kept out of the execute phase.
+icon_url <- function(icon) sprintf("https://wow.zamimg.com/images/wow/icons/large/%s.jpg", icon)
+flow_steps <- list(
+  list(icons = c(`Battle Stance` = "ability_warrior_offensivestance", Overpower = "ability_meleedamage"), swap = TRUE,
+       name = "Overpower", via = "via Battle Stance", when = "The boss just dodged, and you have 45 rage or less.",
+       tags = c("45 rage or less")),
+  list(icons = c(Execute = "inv_sword_48"), name = "Execute", when = "The boss is below 20% health.",
+       tags = c(exec = "Execute phase only"), exec = TRUE),
+  list(icons = c(Whirlwind = "ability_whirlwind"), name = "Whirlwind", when = "It's off cooldown."),
+  list(icons = c(Bloodthirst = "spell_nature_bloodlust"), name = "Bloodthirst", when = "It's off cooldown."),
+  list(icons = c(`Heroic Strike` = "ability_rogue_ambush"), name = "Heroic Strike",
+       when = "You have 40 rage or more. During the execute phase, only above 60 rage, while Bloodthirst and Whirlwind are on cooldown."),
+  list(icons = c(`Battle Stance` = "ability_warrior_offensivestance", Rend = "ability_gouge"), swap = TRUE,
+       name = "Rend", via = "via Battle Stance", when = "Rend isn't on the boss.", tags = c("Not during the execute phase")),
+  list(icons = c(`Berserker Stance` = "ability_racial_avatar"), name = "Berserker Stance",
+       when = "You're in Battle Stance, and nothing above needs it."),
+  list(icons = c(Hamstring = "ability_shockwave"), name = "Hamstring",
+       when = "Bloodthirst and Whirlwind are both on cooldown.", tags = c("Needs Windfury", "Not during the execute phase")),
+  list(icons = c(`Mighty Rage Potion` = "inv_potion_41", `Reckless Swings` = "ability_warrior_bloodfrenzy",
+                 Bloodrage = "ability_racial_bloodrage", `Battle Shout` = "ability_warrior_battleshout"),
+       name = "Cooldowns", when = "Rage potion, Reckless Swings, Bloodrage and Battle Shout, whenever they're ready.")
+)
+flow_card <- function(s, i) {
+  imgs <- Map(function(nm, ic) htmltools::tags$img(src = icon_url(ic), alt = nm, title = nm), names(s$icons), s$icons)
+  if (isTRUE(s$swap)) imgs <- list(imgs[[1]], htmltools::span(class = "rot-arrow", "→"), imgs[[2]])
+  tags <- lapply(seq_along(s$tags), function(k)
+    htmltools::span(class = paste("rot-tag", if (identical(names(s$tags)[k], "exec")) "exec"), s$tags[[k]]))
+  htmltools::div(class = paste("rot-step", if (isTRUE(s$exec)) "exec"),
+    htmltools::span(class = "rot-num", i),
+    htmltools::div(class = "rot-icons", imgs),
+    htmltools::div(class = "rot-body",
+      htmltools::div(class = "rot-name", s$name, if (!is.null(s$via)) htmltools::span(class = "rot-via", s$via)),
+      htmltools::div(class = "rot-when", s$when),
+      if (length(tags)) htmltools::div(tags)),
+    htmltools::span(class = "rot-cast", "Cast it"))
+}
+flow_css <- "
+.rot-flow { max-width: 760px; margin: 1.2em auto; font-size: 0.95em; }
+.rot-start, .rot-end { text-align: center; color: #555; font-style: italic; margin: 0.3em 0; }
+.rot-step { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: #fff;
+            border: 1px solid #d9dee5; border-left: 4px solid #2c7fb8; border-radius: 6px; }
+.rot-step.exec { border-left-color: #d7301f; }
+.rot-num { flex: none; width: 1.4em; text-align: center; font-weight: 700; color: #2c7fb8; }
+.rot-step.exec .rot-num { color: #d7301f; }
+.rot-icons { flex: none; display: flex; align-items: center; gap: 4px; }
+.rot-icons img { width: 36px; height: 36px; border-radius: 4px; border: 1px solid #333; margin: 0; }
+.rot-arrow { color: #888; }
+.rot-body { flex: 1; line-height: 1.35; }
+.rot-name { font-weight: 600; }
+.rot-via { font-weight: 400; color: #777; font-size: 0.85em; margin-left: 0.4em; }
+.rot-when { color: #444; font-size: 0.92em; }
+.rot-tag { display: inline-block; margin: 3px 4px 0 0; padding: 1px 7px; border-radius: 10px; font-size: 0.75em;
+           background: #eef1f5; color: #4a5563; }
+.rot-tag.exec { background: #fbe5e1; color: #a5281a; }
+.rot-cast { flex: none; padding: 3px 9px; border-radius: 4px; font-size: 0.8em; font-weight: 700; color: #fff;
+            background: #2c7fb8; }
+.rot-step.exec .rot-cast { background: #d7301f; }
+.rot-next { margin-left: 26px; height: 24px; padding-left: 12px; border-left: 2px solid #c5ccd6; font-size: 0.75em;
+            color: #888; display: flex; align-items: center; }
+"
+cards <- Map(flow_card, flow_steps, seq_along(flow_steps))
+body <- list(htmltools::div(class = "rot-start", "The global cooldown is free: start here"))
+for (i in seq_along(cards)) {
+  body <- c(body, list(cards[[i]]))
+  body <- c(body, list(htmltools::div(class = "rot-next", if (i < length(cards)) "Can't? Go to the next step ↓" else "↓")))
+}
+body <- c(body, list(htmltools::div(class = "rot-end", "Nothing to cast: wait for the next global cooldown, and start again at the top")))
+htmltools::tagList(htmltools::tags$style(flow_css), htmltools::div(class = "rot-flow", body))
 ```
 
 The rest of the chapter takes the extras one at a time.
@@ -131,8 +181,8 @@ overview <- tribble(
   "Overpower weave (swap at 45 rage or less)", rpct("overpower", op_45, op_none),
   "Hamstring weave",                           rpct("hamstring", ham_on, ham_off),
   "Rend outside the execute phase",            rpct("rend", rend_on, rend_off),
-  "Overpower in the execute phase too",        rpct("overpower_execute", op_ex_on, op_ex_off),
-  "Rend in the execute phase too",             rpct("rend", rend_exec, rend_on)
+  "Overpower during the execute phase too",        rpct("overpower_execute", op_ex_on, op_ex_off),
+  "Rend during the execute phase too",             rpct("rend", rend_exec, rend_on)
 ) %>% mutate(rule = fct_reorder(rule, gain), sign = if_else(gain >= 0, "gain", "loss"))
 ggplot(overview, aes(rule, gain, fill = sign)) +
   geom_col(width = 0.65) +
@@ -144,9 +194,9 @@ ggplot(overview, aes(rule, gain, fill = sign)) +
 
 ## Overpower {#rotation-overpower}
 
-**How it works in Forever (wowsims).** When the boss dodges one of your attacks, Overpower opens for 5 seconds (`sim/warrior/overpower.go`). It needs Battle Stance, costs 5 rage, has a 5-second cooldown, and hits with your main hand's normalized weapon damage plus 35. Improved Overpower (2/2 in the book's build) gives it +50% crit chance.
+**How it works in Forever (wowsims).** When the boss dodges one of your attacks, Overpower opens for 5 seconds. It needs Battle Stance, costs 5 rage, has a 5-second cooldown, and hits with your main hand's normalized weapon damage plus 35. Improved Overpower (2/2 in the book's build) gives it +50% crit chance.
 
-The cost isn't the 5 rage. It's the **stance swap.** When you change stance, you keep at most 25 rage: 10 from Tactical Mastery, which every warrior has, plus 15 from Improved Tactical Mastery 3/3. Anything above 25 is lost (`sim/warrior/stances.go`). So an Overpower cast at 60 rage really costs 5 rage plus the 35 you threw away.
+The cost isn't the 5 rage. It's the **stance swap.** When you change stance, you keep at most 25 rage: 10 from Tactical Mastery, which every warrior has, plus 15 from Improved Tactical Mastery 3/3. Anything above 25 is lost. So an Overpower cast at 60 rage really costs 5 rage plus the 35 you threw away.
 
 **Is it worth it?** Yes, by a lot: weaving Overpower gives you **`r pc(rpct("overpower", op_45, op_none))` more damage** (`r f1(rgain("overpower", op_45, op_none))` damage per second), the biggest gain of any rotation choice here. Even if you swap at any rage, wasting whatever you have above 25, Overpower still gives `r pc(rpct("overpower", op_any, op_none))`.
 
@@ -173,11 +223,11 @@ So: **swap for Overpower at 45 rage or less.** Above that, let it go: Bloodthirs
 src_plot(op_src)
 ```
 
-**In the execute phase,** keep weaving. Stopping Overpower in the execute phase costs `r pc(-rpct("overpower_execute", op_ex_off, op_ex_on))` of your damage. A stricter limit in the execute phase only (swap at 25 rage or less, so you lose no rage that Execute could spend) adds `r pc(rpct("overpower_execute", op_ex_25, op_ex_on))`. That's real, but too small to be worth one more rule to track in a fight, so the priority list doesn't use it.
+**During the execute phase,** keep weaving. Stopping Overpower during the execute phase costs `r pc(-rpct("overpower_execute", op_ex_off, op_ex_on))` of your damage. A stricter limit during the execute phase only (swap at 25 rage or less, so you lose no rage that Execute could spend) adds `r pc(rpct("overpower_execute", op_ex_25, op_ex_on))`. That's real, but too small to be worth one more rule to track in a fight, so we recommend not using it.
 
 ## Hamstring {#rotation-hamstring}
 
-**How it works in Forever (wowsims).** Hamstring costs 10 rage and does 45 damage (`sim/warrior/hamstring.go`). On its own, that's a poor trade. But it's a main-hand attack, and every main-hand attack can trigger Windfury Totem, not just white swings (`sim/core/buffs/drivers.go`). So with Windfury, Hamstring is a cheap extra roll for a Windfury hit.
+**How it works in Forever (wowsims).** Hamstring costs 10 rage and does 45 damage. On its own, that's a poor trade. But it's a main-hand attack, and every main-hand attack can trigger Windfury Totem, not just white swings. So with Windfury, Hamstring is a cheap extra roll for a Windfury hit.
 
 **Is it worth it?** With Windfury, yes: **`r pc(rpct("hamstring", ham_on, ham_off))` more damage** (`r f1(rgain("hamstring", ham_on, ham_off))` damage per second). But only as a **filler**: cast it only when Bloodthirst and Whirlwind are both on cooldown for longer than a global cooldown, and never in their place.
 
@@ -192,24 +242,24 @@ src_plot(ham_src)
 
 ## Rend {#rotation-rend}
 
-**How it works in Forever (wowsims).** Rend costs 10 rage, needs Battle Stance (or Defensive), and bleeds the boss every 3 seconds for 21 seconds (`sim/warrior/rend.go`). In Forever each tick does 21 damage **plus 2% of your attack power**, so unlike Classic's Rend it grows with your gear. With our warrior's `r f0(sheet_raid[["ap"]])` attack power, that's about `r f0(21 + 0.02 * sheet_raid[["ap"]])` a tick. (wowsims takes the 2% from logs of lower ranks; the top rank hasn't been measured on its own yet.)
+**How it works in Forever (wowsims).** Rend costs 10 rage, needs Battle Stance (or Defensive), and bleeds the boss every 3 seconds for 21 seconds. In Forever each tick does 21 damage **plus 2% of your attack power**, so unlike Classic's Rend it grows with your gear. With our warrior's `r f0(sheet_raid[["ap"]])` attack power, that's about `r f0(21 + 0.02 * sheet_raid[["ap"]])` a tick. (wowsims takes the 2% from logs of lower ranks; the top rank hasn't been measured on its own yet.)
 
 **Is it worth it?** Outside the execute phase, yes: **`r pc(rpct("rend", rend_on, rend_off))` more damage** (`r f1(rgain("rend", rend_on, rend_off))` damage per second). Rend does `r f1(sd_of(rend_src, "Rend"))` damage per second of its own, and costs `r f1(-sd_of(rend_src, "Heroic Strike"))` of Heroic Strike in rage and global cooldowns.
 
-**Not in the execute phase.** Rend there costs `r pc(-rpct("rend", rend_exec, rend_on))` of your damage. Every global cooldown in the execute phase is worth an Execute, and Rend takes some of them: `r f1(-sd_of(rend_ex_src, "Execute"))` damage per second less from Execute, for `r f1(sd_of(rend_ex_src, "Rend"))` more from Rend.
+**Not during the execute phase.** Rend there costs `r pc(-rpct("rend", rend_exec, rend_on))` of your damage. Every global cooldown during the execute phase is worth an Execute, and Rend takes some of them: `r f1(-sd_of(rend_ex_src, "Execute"))` damage per second less from Execute, for `r f1(sd_of(rend_ex_src, "Rend"))` more from Rend.
 
 ## Where the numbers come from {#rotation-sources}
 
 - **From wowsims:** every damage number, and the rules: the stance swap's 25 rage, Overpower's window and cost, Hamstring triggering Windfury, and Rend's attack power share.
-- **Our choices:** the setup (pre-raid gear, the gear sim's raid buffs with Windfury, the raid's Sunder Armor and Expose Armor, one level 63 boss for about 3 minutes) and the gear sim's rotation, which each test changes one line of.
+- **Our choices:** the setup (pre-raid gear, the gear sim's raid buffs with Windfury, the raid's Sunder Armor or Expose Armor, one level 63 boss for about 3 minutes) and the gear sim's rotation, which each test changes one line of.
 - **How precise:** each result is good to about ± `r sprintf("%.2f%%", 100 * rot_err / rot_base)`. Every variant plays the same fights, so a difference between two variants is more precise than that.
 - **What it doesn't cover:** more than one target, fights without Windfury, and Sunder Armor of your own.
 
 ## Conclusion {#rotation-conclusion}
 
-1. **Weave Overpower,** but only at 45 rage or less: `r pc(rpct("overpower", op_45, op_none))` more damage. A stance swap keeps only 25 rage, and the rest is lost. Keep weaving in the execute phase.
+1. **Weave Overpower,** but only at 45 rage or less: `r pc(rpct("overpower", op_45, op_none))` more damage. A stance swap keeps only 25 rage, and the rest is lost. Keep weaving during the execute phase.
 2. **With Windfury, fill gaps with Hamstring:** `r pc(rpct("hamstring", ham_on, ham_off))` more damage, as long as it never takes the place of Bloodthirst or Whirlwind.
-3. **Keep Rend up outside the execute phase,** `r pc(rpct("rend", rend_on, rend_off))` more damage, **and stop in it:** there, every global cooldown belongs to Execute.
+3. **Keep Rend up outside the execute phase,** `r pc(rpct("rend", rend_on, rend_off))` more damage, **and stop during it:** there, every global cooldown belongs to Execute.
 
 ## Changelog {#rotation-changelog}
 
