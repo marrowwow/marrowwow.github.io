@@ -8,6 +8,8 @@
 #   cached_wowsims(name, p)     the same, saved in data/sim_cache/wowsims/ and re-run when the input or wowsims changes
 #   wowsims_sheet(p)            the character sheet wowsims computes for a setup (attack power, crit, hit, ...)
 #   wowsims_stamp(res)          "Simmed with wowsims forever @abc1234, 2026-11-18" for the text
+#   raid_wowsims_many(jobs)     the raid warrior (real pre-raid gear, raid buffs, the gear sim's rotation and boss), cached
+#                               apart from the book's warrior and keyed on the exact commit (see "The raid warrior" below)
 #
 # How a run works: the setup becomes a SIML file, `wowsimcli siml parse -json` turns it into the player's settings, and
 # R wraps those in a RaidSimRequest (as the CLI itself does for a SIML file) with three things SIML can't say: the
@@ -99,6 +101,13 @@ wowsims_canaries <- function() {
   list(runs = runs, fights = fights, sheet = sheet)
 }
 
+# Canaries as they're compared: a field wowsims adds to its character sheet at 0 (StatHP5 in 297848d) changes
+# nothing the book uses, so the sheet's zeros are left out.
+canaries_compared <- function(x) {
+  x$sheet <- lapply(x$sheet, function(sh) { u <- unlist(sh); u[u != 0] })
+  x
+}
+
 wowsims_check_basis <- function(v) {
   f <- "data/sim_cache/wowsims/basis.rds"
   rec <- if (file.exists(f)) readRDS(f)
@@ -118,7 +127,7 @@ wowsims_check_basis <- function(v) {
   }
   message("wowsims_check_basis: running the canaries @", v$short)
   now <- wowsims_canaries()
-  if (!is.null(rec) && same(rec) && identical(now, rec$canaries)) {
+  if (!is.null(rec) && same(rec) && identical(canaries_compared(now), canaries_compared(rec$canaries))) {
     message("wowsims_check_basis: @", v$short, " gives the same results as the basis @", rec$basis$short,
             "; the caches stay valid")
     rec$same_as <- rbind(rec$same_as, data.frame(commit = v$commit, short = v$short, date = v$date,
@@ -127,7 +136,7 @@ wowsims_check_basis <- function(v) {
     return(rec$basis$commit)
   }
   if (!is.null(rec) && same(rec)) {
-    diff <- names(Filter(isFALSE, Map(identical, now, rec$canaries)))
+    diff <- names(Filter(isFALSE, Map(identical, canaries_compared(now), canaries_compared(rec$canaries))))
     message("wowsims_check_basis: @", v$short, " changes the book's results (", paste(diff, collapse = ", "),
             ") against @", rec$basis$short, "; it becomes the basis, and every cache re-runs as needed")
   } else if (!is.null(rec)) {
@@ -505,3 +514,116 @@ wowsims_stamp <- function(res) {
   link <- function(v) sprintf("[wowsims forever \\@%s](https://github.com/wowsims/forever/commit/%s), %s", v$short, v$short, v$date)
   paste0("Simmed with ", paste(vapply(vs, link, ""), collapse = "; "))
 }
+
+# ---- The raid warrior ------------------------------------------------------------------------------------------------
+# The book's warrior above is built from numbers (weapon DPS, attack power, crit, hit), with no items, buffs or
+# consumables, so its results answer "how does damage scale". Some questions need a real raid setup instead: the
+# Rotation chapter's, where rage, Windfury and item procs decide what's worth casting. That's the raid warrior: the
+# same level 60 human with the 17/34/0 talents, in pre-raid best-in-slot gear (the auction-watch app's Full BiS set,
+# with the wowsims site's Pre-BiS enchants), the gear sim's buffs, debuffs and consumables (Windfury Totem included)
+# and the gear sim's rotation and boss (auction-watch/gear-sim: sim_swaps.py and fury.apl.siml).
+#
+# Its runs are cached apart from the book's warrior, in data/sim_cache/wowsims/raid/, keyed on the request and the
+# exact wowsims commit rather than the basis: they take minutes, not an hour, so they simply re-run when wowsims moves,
+# and a change that only touches the raid setup never invalidates the book's warrior.
+
+raid_gear <- c(
+  head = "lionheart_helm + arcanum_of_rapidity", neck = "mark_of_fordring + necklace_strength",
+  shoulder = "highlanders_plate_spaulders", back = "howlers_furs + cloak_agility",
+  chest = "timbermaw_tunic + chest_greater_stats", wrist = "battleborn_armbraces + bracer_superior_strength",
+  hands = "theramore_gauntlets + gloves_greater_strength", waist = "highlanders_plate_girdle",
+  legs = "outriders_plate_legguards + arcanum_of_rapidity", feet = "highlanders_plate_greaves + boots_greater_agility",
+  finger1 = "magnis_will", finger2 = "don_julios_band", trinket1 = "counterattack_lodestone",
+  trinket2 = "heart_of_wyrmthalak", main_hand = "persuader + weapon_crusader", off_hand = "felstriker + weapon_crusader",
+  ranged = "satyrs_bow")
+
+raid_defaults <- list(
+  spec = "dps_warrior", talents = wowsims_defaults$talents,
+  apl = "../../auction-watch/gear-sim/fury.apl.siml",
+  settings = c("race human", "profession1 blacksmithing", "profession2 mining", "reaction_time 100ms",
+               "distance_from_target 25", "default_stance berserker", "starting_rage 50", "queue_delay 250",
+               "stance_snapshot, use_battle_shout"),
+  weapons = NULL, gear = raid_gear, bonus_stats = numeric(0),
+  consumables = c("food smoked_desert_dumplings", "elixir elixir_of_ferocity, elixir_of_the_mongoose, winterfall_firewater",
+                  "resource_pot mighty_rage_potion", "mh_imbue dense_weightstone", "oh_imbue dense_sharpening_stone"),
+  buffs = c("greater_blessing_of_kings", "greater_blessing_of_might 1"),
+  raid_buffs = c("power_word_fortitude, mark_of_the_wild", "strength_of_earth_totem 1", "grace_of_air_totem 1",
+                 "windfury_totem", "leader_of_the_pack"),
+  debuffs = "gift_of_arthas, expose_armor, faerie_fire, sunder_armor, curse_of_recklessness",
+  # The gear sim's boss: 3 minutes give or take 5 seconds, the execute phase below 20% (and 35%), 3731 armor
+  duration = 180, duration_variation = 5, execute = 0.2, execute35 = 0.35,
+  encounter_target = c("level=63", "stats(attack_power=320, block_value=54, armor=3731, health=1428900)",
+                       "min_base_damage=2601", "damage_spread=0.5", "swing_speed=2", "parry_haste", "can_crush"),
+  iterations = 20000, seed = 12345
+)
+
+# The RaidSimRequest for a raid setup (fields of raid_defaults, overridden by `p`). The SIML carries the encounter
+# too, so the boss is exactly the gear sim's.
+raid_request <- function(p = list()) {
+  p <- utils::modifyList(raid_defaults, p)
+  enc <- c("", "encounter:", sprintf("  duration %s", p$duration), sprintf("  duration_variation %s", p$duration_variation),
+           sprintf("  execute_proportion_20 %s", p$execute), sprintf("  execute_proportion_35 %s", p$execute35),
+           sprintf('  targets(id=31146, name="Raid Target", %s)', paste(p$encounter_target, collapse = ", ")))
+  dir <- tempfile("wowsims"); dir.create(dir); on.exit(unlink(dir, recursive = TRUE))
+  f <- file.path(dir, "in.siml"); writeLines(c(wowsims_siml(p), enc), f, useBytes = TRUE)
+  out <- suppressWarnings(system2(wowsims_bin(), c("siml", "parse", "-json", shQuote(f)), stdout = TRUE, stderr = TRUE))
+  if (!is.null(attr(out, "status"))) stop("SIML did not load:\n", paste(out, collapse = "\n"), call. = FALSE)
+  s <- jsonlite::fromJSON(paste(out, collapse = "\n"), simplifyVector = FALSE)
+  list(raid = list(parties = c(list(list(players = list(s$player), buffs = json_obj(s$partyBuffs))), rep(list(json_obj()), 4)),
+                   buffs = json_obj(s$raidBuffs), debuffs = json_obj(s$debuffs)),
+       encounter = s$encounter,
+       simOptions = list(iterations = p$iterations, randomSeed = p$seed, debugFirstIteration = FALSE),
+       type = "SimTypeIndividual")
+}
+
+# Damage per second by source, from a result's actions: the share of all damage each source did, times the DPS (so
+# the sources add up to the DPS, whatever each fight's length). White swings and Whirlwind get their hand.
+raid_sources <- function(res) {
+  a <- res$actions
+  a$source <- ifelse(a$name %in% c("Melee", "Whirlwind") & !is.na(a$hand), paste0(a$name, " (", a$hand, ")"), a$name)
+  a$source <- dplyr::recode(a$source, `Melee (MH)` = "White (MH)", `Melee (OH)` = "White (OH)",
+                            `Windfury Totem strike` = "Windfury", `Heroic Strike (rank 8)` = "Heroic Strike")
+  out <- stats::aggregate(damage ~ source, data = a, FUN = sum)
+  out$dps <- out$damage / sum(out$damage) * res$dps[["mean"]]
+  tibble::as_tibble(out[order(-out$dps), c("source", "dps")])
+}
+
+# Many raid runs at once, on `workers` R processes. `jobs` is a named list of setups (fields of raid_defaults); the
+# names are the cache names. Each result is wowsims_exec()'s, plus its sources (raid_sources) and the wowsims version.
+# Cached in data/sim_cache/wowsims/raid/name.rds, keyed on the request and the exact wowsims commit. A preview render
+# (options(wowsims.cached_only = TRUE)) runs nothing: jobs not cached yet come back as NULL.
+raid_wowsims_many <- function(jobs, workers = max(1, min(12, parallel::detectCores() - 2))) {
+  v <- wowsims_ensure()
+  dir <- "data/sim_cache/wowsims/raid"; dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  reqs <- lapply(jobs, raid_request)
+  durs <- vapply(jobs, function(p) utils::modifyList(raid_defaults, p)$duration, 0)
+  keys <- lapply(reqs, function(r) rlang::hash(list(r, v$commit, deparse(wowsims_exec), deparse(raid_sources))))
+  path <- file.path(dir, paste0(names(jobs), ".rds"))
+  hit <- mapply(function(f, k) file.exists(f) && identical(readRDS(f)$key, k), path, keys)
+  todo <- which(!hit)
+  if (length(todo) && isTRUE(getOption("wowsims.cached_only"))) {
+    message(length(todo), " raid wowsims jobs not cached yet; left out of this preview")
+  } else if (length(todo)) {
+    message("Running ", length(todo), " raid wowsims jobs @", v$short)
+    run <- function(req, dur, key, f, v) {
+      value <- wowsims_exec(req, dur)
+      value$sources <- raid_sources(value); value$version <- v
+      saveRDS(list(key = key, value = value), f)
+      NULL
+    }
+    environment(run) <- environment(raid_sources)   # don't ship this function's frame (and the cluster) to the workers
+    if (length(todo) > 1 && workers > 1) {
+      cl <- parallel::makeCluster(min(workers, length(todo))); on.exit(parallel::stopCluster(cl))
+      parallel::clusterCall(cl, setwd, getwd())
+      parallel::clusterExport(cl, "v", envir = environment())
+      invisible(parallel::clusterEvalQ(cl, { source("data/wowsims.R"); .wowsims$version <- v; NULL }))
+      parallel::clusterMap(cl, run, reqs[todo], durs[todo], keys[todo], path[todo], MoreArgs = list(v = v),
+                           .scheduling = "dynamic")
+    } else Map(run, reqs[todo], durs[todo], keys[todo], path[todo], MoreArgs = list(v = v))
+    hit[todo] <- TRUE
+  }
+  stats::setNames(lapply(seq_along(path), function(i) if (hit[[i]]) readRDS(path[[i]])$value), names(jobs))
+}
+
+# The raid warrior's character sheet as wowsims computes it (the statsheet helper), to describe the gear in numbers.
+raid_sheet <- function(p = list()) wowsims_sheet(utils::modifyList(raid_defaults, p))

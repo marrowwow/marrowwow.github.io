@@ -27,6 +27,21 @@ Which sim uses which simulator, and why: `wowsims-migration.md`.
   Whirlwind, then Heroic Strike at 72 rage. Two variants exist: `book_ww_first.apl.siml` (Whirlwind first) and
   `white_only.apl.siml` (the Flurry check).
 
+## The raid warrior
+
+Some chapters need a real raid setup instead: the Rotation chapter's choices depend on rage, Windfury and item procs.
+The raid warrior (`raid_defaults` in `data/wowsims.R`) is the same level 60 human with the 17/34/0 talents, in pre-raid
+best-in-slot gear (the auction-watch app's Full BiS set, with the wowsims site's Pre-BiS enchants), with the gear sim's
+buffs, debuffs and consumables (Windfury included), its rotation (`../../auction-watch/gear-sim/fury.apl.siml`) and its
+boss (3731 armor, 180 ± 5 s, execute below 20%). Chapters describe its gear by its character sheet (`raid_sheet()`),
+and name only the items that do something beyond their stats.
+
+`raid_wowsims_many(jobs)` runs it on parallel workers. Its caches (`data/sim_cache/wowsims/raid/`) are kept apart
+from the book's warrior: they're keyed on the request and the **exact** wowsims commit, not the basis, and no canary
+covers them. They take minutes, so they simply re-run when wowsims moves, and nothing in the raid setup can make the
+book's warrior re-run. The Rotation chapter's tests are in `data/rotation.R` (`rotation_results()`), including the
+Sunder Armor tests the chapter doesn't use (kept for a Sunder Armor chapter).
+
 SIML can't express custom items, a random seed or the combat log. So R turns the SIML into the player's settings
 (`wowsimcli siml parse -json`), wraps them in a full `RaidSimRequest` (as the CLI itself does), and adds those three
 things.
@@ -52,6 +67,8 @@ rotations, three logged fights and the character sheet. The check takes about a 
 
 - If every canary number is identical to the basis commit's, the new commit is recorded as giving the same results.
   Every cache stays valid.
+  The character sheet is compared without its zeros, so a new sheet field at 0 (StatHP5, added in 297848d) doesn't
+  count as a change.
 - If any number differs, the new commit becomes the basis. Every wowsims sim runs again as the render needs it, and
   the stamps in the text change with them.
 
