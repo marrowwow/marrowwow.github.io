@@ -150,8 +150,8 @@ lines_plot <- sw_lines %>% mutate(x_plot = if_else(stat %in% sw_pct, x * 100, x)
 dot <- lines_plot %>% group_by(stat) %>% slice_min(abs(x - x0[stat[1]]), n = 1, with_ties = FALSE) %>% ungroup()
 ggplot(lines_plot, aes(x_plot, sim_dps)) +
   geom_line(aes(y = formula), linetype = "dashed", colour = "grey50") +
-  geom_line(colour = "#2c7fb8") + geom_point(colour = "#2c7fb8", size = 1.2) +
-  geom_point(data = dot, colour = "#d7301f", size = 2.5) +
+  geom_line(colour = "#8f5a2a") + geom_point(colour = "#8f5a2a", size = 1.2) +
+  geom_point(data = dot, colour = "#d1312a", size = 2.5) +
   facet_wrap(~ label, scales = "free_x") +
   scale_x_continuous(labels = scales::label_comma()) +
   labs(x = NULL, y = "Damage per second")
@@ -192,8 +192,8 @@ ggplot2::ggplot(bars, aes(share, label, fill = slice)) +
   geom_col(width = 0.7) +
   geom_text(aes(label = ifelse(share >= 0.03, pc0(share), "")), position = position_stack(vjust = 0.5), size = 3,
             colour = "white") +
-  scale_fill_manual(values = c(Miss = "grey60", Dodge = "grey40", Glancing = "#7fcdbb", Crit = "#d7301f",
-                               `Normal hit` = "#2c7fb8"), breaks = c("Miss", "Dodge", "Glancing", "Crit", "Normal hit"),
+  scale_fill_manual(values = c(Miss = "grey60", Dodge = "grey40", Glancing = "#5b6b8c", Crit = "#d1312a",
+                               `Normal hit` = "#8f5a2a"), breaks = c("Miss", "Dodge", "Glancing", "Crit", "Normal hit"),
                     name = NULL) +
   scale_x_continuous(labels = scales::percent) + labs(x = "Share of main-hand white swings", y = NULL) +
   theme(legend.position = "top")
@@ -298,7 +298,7 @@ Now we can see what makes a single number per stat misleading. Here's what 1% mo
 
 ```{r weights-crit, fig.cap="What 1% more crit is worth, in damage per second, as your crit grows, at three levels of hit from gear (2000 attack power, 58 DPS weapons). Solid lines are wowsims; dashed lines the formula. The dotted lines are where the formula's crit ceiling falls for each level of hit.", fig.height=4.8, fig.width=10}
 hits3 <- c(0, 0.075, 0.15)
-hit_cols <- setNames(c("#fdae61", "#2c7fb8", "#253494"), pc(hits3))
+hit_cols <- setNames(c("#c69b6d", "#8f5a2a", "#4a2a12"), pc(hits3))
 cw <- s2000 %>% filter(round(hit, 3) %in% hits3) %>% select(crit, hit, wowsims = w_crit) %>%
   left_join(select(f_slice, crit, hit, Formula = f_crit), by = c("crit", "hit")) %>%
   mutate(hit_l = factor(pc(hit), levels = pc(hits3)))
@@ -321,7 +321,7 @@ line_w %>% filter(stat != "ap") %>%
   mutate(xm = if_else(stat %in% sw_pct, xm * 100, xm), label = factor(facet_lab[stat], levels = facet_lab)) %>%
   ggplot(aes(xm)) +
   geom_line(aes(y = f), linetype = "dashed", colour = "grey50") +
-  geom_line(aes(y = w), colour = "#2c7fb8") + geom_point(aes(y = w), colour = "#2c7fb8", size = 1.2) +
+  geom_line(aes(y = w), colour = "#8f5a2a") + geom_point(aes(y = w), colour = "#8f5a2a", size = 1.2) +
   facet_wrap(~ label, scales = "free_x") +
   labs(x = NULL, y = "Damage per second per 1% (per point of skill)")
 ```
@@ -347,7 +347,7 @@ ggplot2::ggplot(s2000, aes(crit, hit)) +
   geom_line(data = tibble(hit = seq(0, 0.15, 0.005), crit = map_dbl(hit, sw_ceiling)) %>% filter(crit <= 0.46),
             colour = "white", linetype = "dashed", linewidth = 0.8) +
   coord_equal() +
-  scale_fill_viridis_c(name = "Damage per\nsecond") + scale_x_continuous(labels = scales::percent) +
+  scale_fill_gradientn(colours = warrior_seq, name = "Damage per\nsecond") + scale_x_continuous(labels = scales::percent) +
   scale_y_continuous(labels = scales::percent) + labs(x = "Crit", y = "Hit from gear")
 ```
 
@@ -382,8 +382,10 @@ s2000 %>% transmute(crit, hit, Crit = w_crit / w_ap, Hit = w_hit / w_ap, Experti
   pivot_longer(-c(crit, hit), names_to = "stat", values_to = "ap") %>%
   mutate(stat = factor(paste("1%", tolower(stat)), levels = paste("1%", c("crit", "hit", "expertise", "haste")))) %>%
   ggplot2::ggplot(aes(crit, hit, fill = ap)) + geom_tile() +
-  geom_text(aes(label = round(ap)), size = 2.6, colour = "white") +
-  facet_wrap(~ stat) + scale_fill_viridis_c(name = "Attack power\nit's worth") +
+  # light cells get dark numbers, dark cells white ones
+  geom_text(aes(label = round(ap), colour = ap > mean(range(ap))), size = 2.6) +
+  scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = warrior[["ink"]]), guide = "none") +
+  facet_wrap(~ stat) + scale_fill_gradientn(colours = warrior_seq, name = "Attack power\nit's worth") +
   scale_x_continuous(labels = scales::percent) + scale_y_continuous(labels = scales::percent) +
   labs(x = "Crit", y = "Hit from gear")
 ```
@@ -431,7 +433,7 @@ Weapon skill takes a little off dodge too (0.1% per point), so it costs a few Ov
 On gear, crit, hit, haste and expertise come as ratings. One percent costs `r f0(rating_per_pct[["crit"]])` crit rating, or `r f0(rating_per_pct[["hit"]])` hit, haste or expertise rating, so comparing them per percent flatters crit. Per point of rating, which is what an item actually gives you, the map below shows which stat pays most next. Hover over your crit and hit to read every weight there, and use the slider for your attack power. The map is for the book's rotation: if you weave Overpower, expertise is worth about `r pc0(wo_ratio)` of what it shows.
 
 ```{r weights-pick, fig.cap="The stat that adds the most damage per point of rating, for every combination of crit and hit from gear, with the book's rotation (no Overpower weaving). Hover for every weight at that point, per 1% and in attack power. The slider sets your attack power. 58 DPS weapons, no buffs.", out.width="100%", fig.height=5.5}
-best_cols <- c(Crit = "#d7301f", Hit = "#fdae61", Expertise = "#7fcdbb", Haste = "#2c7fb8")
+best_cols <- c(Crit = "#d1312a", Hit = "#c69b6d", Expertise = "#5b6b8c", Haste = "#8f5a2a")
 pick <- sw_grid %>%
   mutate(r_crit = w_crit / rating_per_pct[["crit"]], r_hit = w_hit / rating_per_pct[["hit"]],
          r_exp = w_exp / rating_per_pct[["exp"]], r_haste = w_haste / rating_per_pct[["haste"]]) %>%

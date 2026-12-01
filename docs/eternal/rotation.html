@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<title>8 Rotation | Marrow’s Eternal Compendium of Dragonslaying</title>
+<meta name="author" content="Marrow">
+<meta name="description" content="Version 0.1.0 (2026-12-01). See the changelog. The rest of the book uses a short rotation: Bloodthirst, Whirlwind, then Heroic Strike when rage piles up. A real Fury warrior does more. They dance...">
+<meta name="generator" content="bookdown 0.48 with bs4_book()">
+<meta property="og:title" content="8 Rotation | Marrow’s Eternal Compendium of Dragonslaying">
+<meta property="og:type" content="book">
+<meta property="og:description" content="Version 0.1.0 (2026-12-01). See the changelog. The rest of the book uses a short rotation: Bloodthirst, Whirlwind, then Heroic Strike when rage piles up. A real Fury warrior does more. They dance...">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="8 Rotation | Marrow’s Eternal Compendium of Dragonslaying">
+<meta name="twitter:description" content="Version 0.1.0 (2026-12-01). See the changelog. The rest of the book uses a short rotation: Bloodthirst, Whirlwind, then Heroic Strike when rage piles up. A real Fury warrior does more. They dance...">
+<!-- JS --><script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.6/clipboard.min.js" integrity="sha256-inc5kl9MA1hkeYUt+EC3BhlIgyp/2jDIyBLS6k3UxPI=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/6.4.6/fuse.js" integrity="sha512-zv6Ywkjyktsohkbp9bb45V6tEMoWhzFzXis+LrMehmJZZSys19Yxf1dopHx7WzIKxr5tK2dVcYmaCk2uqdjF4A==" crossorigin="anonymous"></script><script src="https://kit.fontawesome.com/6ecbd6c532.js" crossorigin="anonymous"></script><script src="libs/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<link href="libs/bootstrap-4.6.0/bootstrap.min.css" rel="stylesheet">
+<script src="libs/bootstrap-4.6.0/bootstrap.bundle.min.js"></script><link href="libs/Inter-0.4.9/font.css" rel="stylesheet">
+<link href="libs/JetBrains_Mono-0.4.9/font.css" rel="stylesheet">
+<script src="libs/bs3compat-0.8.0/transition.js"></script><script src="libs/bs3compat-0.8.0/tabs.js"></script><script src="libs/bs3compat-0.8.0/bs3compat.js"></script><link href="libs/bs4_book-1.0.0/bs4_book.css" rel="stylesheet">
+<script src="libs/bs4_book-1.0.0/bs4_book.js"></script><link href="libs/htmltools-fill-0.5.8.1/fill.css" rel="stylesheet">
+<script src="libs/htmlwidgets-1.6.4/htmlwidgets.js"></script><script src="libs/plotly-binding-4.12.1/plotly.js"></script><script src="libs/typedarray-0.1/typedarray.min.js"></script><link href="libs/crosstalk-1.2.1/css/crosstalk.min.css" rel="stylesheet">
+<script src="libs/crosstalk-1.2.1/js/crosstalk.min.js"></script><link href="libs/plotly-htmlwidgets-css-2.25.2/plotly-htmlwidgets.css" rel="stylesheet">
+<script src="libs/plotly-main-2.25.2/plotly-latest.min.js"></script><!-- Ko-fi support link: a quiet button under the table of contents, and a short note at the end of each chapter.
+         A plain link instead of Ko-fi's widget script, so no third-party code loads and it matches the theme. --><script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var url = "https://ko-fi.com/K2K82BNAQK";
+
+      // 1. Left sidebar, under the table of contents
+      var toc = document.querySelector(".sidebar-book nav, .book-toc");
+      if (toc) {
+        var side = document.createElement("a");
+        side.className = "kofi-side";
+        side.href = url; side.target = "_blank"; side.rel = "noopener";
+        side.innerHTML = "<span aria-hidden='true'>&#9749;</span> Support me on Ko-fi";
+        toc.insertAdjacentElement("afterend", side);
+      }
+
+      // 2. End of each chapter, just above the previous/next links (not on the 404 page)
+      var nav = document.querySelector(".chapter-nav");
+      if (nav) {
+        var note = document.createElement("div");
+        note.className = "kofi-note";
+        note.innerHTML = "<p>Found this chapter useful? The book is free, and tips keep the testing going.</p>" +
+          "<a href='" + url + "' target='_blank' rel='noopener'><span aria-hidden='true'>&#9749;</span> Support me on Ko-fi</a>";
+        nav.insertAdjacentElement("beforebegin", note);
+      }
+    });
+    </script><script src="https://cdnjs.cloudflare.com/ajax/libs/autocomplete.js/0.38.0/autocomplete.jquery.min.js" integrity="sha512-GU9ayf+66Xx2TmpxqJpliWbT5PiGYxpaG8rfnBEk1LL8l1KGkRShhngwdXK1UgqhAzWpZHSiYPc09/NwDQIGyg==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js" integrity="sha512-5CYOlHXGh6QpOFA/TeTylKLWfB3ftPsde7AnmhuitiTX4K5SqCLBeKro6sPS8ilsz1Q4NRx3v8Ko2IBiszzdww==" crossorigin="anonymous"></script><!-- CSS --><style type="text/css">
+    
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  </style>
+<link rel="stylesheet" href="theme/marrow.css">
+</head>
+<body data-spy="scroll" data-target="#toc">
+
+<div class="container-fluid">
+<div class="row">
+  <header class="col-sm-12 col-lg-3 sidebar sidebar-book"><a class="sr-only sr-only-focusable" href="#content">Skip to main content</a>
+
+    <div class="d-flex align-items-start justify-content-between">
+      <h1>
+        <a href="index.html" title="">Marrow’s Eternal Compendium of Dragonslaying</a>
+      </h1>
+      <button class="btn btn-outline-primary d-lg-none ml-2 mt-1" type="button" data-toggle="collapse" data-target="#main-nav" aria-expanded="true" aria-controls="main-nav"><i class="fas fa-bars"></i><span class="sr-only">Show table of contents</span></button>
+    </div>
+
+    <div id="main-nav" class="collapse-lg">
+      <form role="search">
+        <input id="search" class="form-control" type="search" placeholder="Search" aria-label="Search">
+</form>
+
+      <nav aria-label="Table of contents"><h2>Table of contents</h2>
+        <ul class="book-toc list-unstyled">
+<li><a class="" href="index.html"><span class="header-section-number">1</span> Preamble</a></li>
+<li class="book-part">The rules</li>
+<li><a class="" href="rage.html"><span class="header-section-number">2</span> Rage Generation</a></li>
+<li class="book-part">At level 60</li>
+<li><a class="" href="scaling.html"><span class="header-section-number">3</span> How Damage Scales</a></li>
+<li><a class="" href="rage-on-crit.html"><span class="header-section-number">4</span> Rage on Crit</a></li>
+<li><a class="" href="flurry.html"><span class="header-section-number">5</span> Flurry</a></li>
+<li><a class="" href="abilities.html"><span class="header-section-number">6</span> Abilities: Classic vs Forever</a></li>
+<li><a class="" href="stat-weights.html"><span class="header-section-number">7</span> Stat Weights</a></li>
+<li><a class="active" href="rotation.html"><span class="header-section-number">8</span> Rotation</a></li>
+<li class="book-part">Reference</li>
+<li><a class="" href="known-bugs.html"><span class="header-section-number">9</span> Known Bugs</a></li>
+<li><a class="" href="rules-history.html"><span class="header-section-number">10</span> How the Rules Changed</a></li>
+<li><a class="" href="contributors.html"><span class="header-section-number">11</span> Contributors</a></li>
+</ul>
+
+        <div class="book-extra">
+          
+        </div>
+      </nav>
+</div>
+  </header><main class="col-sm-12 col-md-9 col-lg-7" id="content"><div id="rotation" class="section level1" number="8">
+<h1>
+<span class="header-section-number">8</span> Rotation<a class="anchor" aria-label="anchor" href="#rotation"><i class="fas fa-link"></i></a>
+</h1>
+<p><em>Version 0.1.0 (2026-12-01). See the <a href="rotation.html#rotation-changelog">changelog</a>.</em></p>
+<p>The rest of the book uses a short rotation: Bloodthirst, Whirlwind, then Heroic Strike when rage piles up. A real Fury warrior does more. They dance into Battle Stance for Overpower and Rend, and fill gaps with Hamstring. This chapter asks of each of those extras: is it worth it, and when?</p>
+<div id="rotation-warrior" class="section level2" number="8.1">
+<h2>
+<span class="header-section-number">8.1</span> Our warrior<a class="anchor" aria-label="anchor" href="#rotation-warrior"><i class="fas fa-link"></i></a>
+</h2>
+<p>The rotation’s choices depend on rage, on Windfury and on the raid around you, so this chapter’s warrior is dressed for a raid. It’s the book’s warrior (level 60 human, Forever 17/34/0, in Berserker Stance) in pre-raid best-in-slot gear with the usual enchants, with a raid’s buffs and consumables, including Windfury Totem. In numbers, from wowsims’ character sheet:</p>
+<div class="inline-table"><table class="table table-sm">
+<caption>
+<span id="tab:rotation-sheet">Table 8.1: </span>Our warrior on wowsims’ character sheet. Berserker Stance adds 3% crit in the fight, on top of the sheet.</caption>
+<thead><tr class="header">
+<th align="left">Stat</th>
+<th align="left">Gear alone</th>
+<th align="left">With the raid’s buffs</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Attack power</td>
+<td align="left">997</td>
+<td align="left">1416</td>
+</tr>
+<tr class="even">
+<td align="left">Crit</td>
+<td align="left">27.7%</td>
+<td align="left">40.0%</td>
+</tr>
+<tr class="odd">
+<td align="left">Hit</td>
+<td align="left">8.0%</td>
+<td align="left">8.0%</td>
+</tr>
+<tr class="even">
+<td align="left">Attack speed from haste</td>
+<td align="left">2.0%</td>
+<td align="left">2.0%</td>
+</tr>
+<tr class="odd">
+<td align="left">Main-hand weapon DPS</td>
+<td align="left">45.7</td>
+<td align="left">48.6</td>
+</tr>
+<tr class="even">
+<td align="left">Off-hand weapon DPS</td>
+<td align="left">45.6</td>
+<td align="left">50.3</td>
+</tr>
+</tbody>
+</table></div>
+<p>The fight is one level 63 boss for about 3 minutes, with the execute phase below 20% health. <strong>The raid keeps Sunder Armor or Expose Armor on the boss</strong> (they don’t stack), so you never cast Sunder Armor yourself here.</p>
+<p>With all of this, the current rotation does <strong>931.9 damage per second.</strong> Most results below are given as a share of that, which tells you more than the raw number: a rule worth 5% with this gear is worth about 5% with yours, even when your damage is higher or lower.</p>
+<p>Every variant is simmed over 20,000 fights, with the same random seed, so every variant fights the same fights with the same luck. The difference between two variants is the rule’s effect, not the dice. Each result is good to about ± 0.36 damage per second, 0.04% (one standard error), so differences under 0.1% are too small to call.</p>
+<p><em>Simmed with <a href="https://github.com/wowsims/forever/commit/e89b707">wowsims forever @e89b707</a>, 2026-12-01.</em></p>
+</div>
+<div id="rotation-priority" class="section level2" number="8.2">
+<h2>
+<span class="header-section-number">8.2</span> The priority list<a class="anchor" aria-label="anchor" href="#rotation-priority"><i class="fas fa-link"></i></a>
+</h2>
+<p>Each time the global cooldown is free, start at the top and go down until you reach something you can cast. Cast it, and start again at the top next time.</p>
+<style>
+.rot-flow { max-width: 760px; margin: 1.2em auto; font-size: 0.95em; }
+.rot-start, .rot-end { text-align: center; color: #555; font-style: italic; margin: 0.3em 0; }
+.rot-step { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: #fff;
+            border: 1px solid #d9dee5; border-left: 4px solid #8f5a2a; border-radius: 6px; }
+.rot-step.exec { border-left-color: #d1312a; }
+.rot-num { flex: none; width: 1.4em; text-align: center; font-weight: 700; color: #8f5a2a; }
+.rot-step.exec .rot-num { color: #d1312a; }
+.rot-icons { flex: none; display: flex; align-items: center; gap: 4px; }
+.rot-icons img { width: 36px; height: 36px; border-radius: 4px; border: 1px solid #333; margin: 0; }
+.rot-arrow { color: #888; }
+.rot-body { flex: 1; line-height: 1.35; }
+.rot-name { font-weight: 600; }
+.rot-via { font-weight: 400; color: #777; font-size: 0.85em; margin-left: 0.4em; }
+.rot-when { color: #444; font-size: 0.92em; }
+.rot-tag { display: inline-block; margin: 3px 4px 0 0; padding: 1px 7px; border-radius: 10px; font-size: 0.75em;
+           background: #eef1f5; color: #4a5563; }
+.rot-tag.exec { background: #fbe5e1; color: #a5281a; }
+.rot-cast { flex: none; padding: 3px 9px; border-radius: 4px; font-size: 0.8em; font-weight: 700; color: #fff;
+            background: #8f5a2a; }
+.rot-step.exec .rot-cast { background: #d1312a; }
+.rot-next { margin-left: 26px; height: 24px; padding-left: 12px; border-left: 2px solid #c5ccd6; font-size: 0.75em;
+            color: #888; display: flex; align-items: center; }
+</style>
+<div class="rot-flow">
+<div class="rot-start">The global cooldown is free: start here</div>
+<div class="rot-step ">
+<span class="rot-num">1</span>
+<div class="rot-icons">
+<img src="https://wow.zamimg.com/images/wow/icons/large/ability_warrior_offensivestance.jpg" alt="Battle Stance" title="Battle Stance"><span class="rot-arrow">→</span>
+<img src="https://wow.zamimg.com/images/wow/icons/large/ability_meleedamage.jpg" alt="Overpower" title="Overpower">
+</div>
+<div class="rot-body">
+<div class="rot-name">
+Overpower
+<span class="rot-via">via Battle Stance</span>
+</div>
+<div class="rot-when">The boss just dodged, and you have 45 rage or less.</div>
+<div>
+<span class="rot-tag ">45 rage or less</span>
+</div>
+</div>
+<span class="rot-cast">Cast it</span>
+</div>
+<div class="rot-next">Can't? Go to the next step ↓</div>
+<div class="rot-step exec">
+<span class="rot-num">2</span>
+<div class="rot-icons">
+<img src="https://wow.zamimg.com/images/wow/icons/large/inv_sword_48.jpg" alt="Execute" title="Execute">
+</div>
+<div class="rot-body">
+<div class="rot-name">Execute</div>
+<div class="rot-when">The boss is below 20% health.</div>
+<div>
+<span class="rot-tag exec">Execute phase only</span>
+</div>
+</div>
+<span class="rot-cast">Cast it</span>
+</div>
+<div class="rot-next">Can't? Go to the next step ↓</div>
+<div class="rot-step ">
+<span class="rot-num">3</span>
+<div class="rot-icons">
+<img src="https://wow.zamimg.com/images/wow/icons/large/ability_whirlwind.jpg" alt="Whirlwind" title="Whirlwind">
+</div>
+<div class="rot-body">
+<div class="rot-name">Whirlwind</div>
+<div class="rot-when">It's off cooldown.</div>
+</div>
+<span class="rot-cast">Cast it</span>
+</div>
+<div class="rot-next">Can't? Go to the next step ↓</div>
+<div class="rot-step ">
+<span class="rot-num">4</span>
+<div class="rot-icons">
+<img src="https://wow.zamimg.com/images/wow/icons/large/spell_nature_bloodlust.jpg" alt="Bloodthirst" title="Bloodthirst">
+</div>
+<div class="rot-body">
+<div class="rot-name">Bloodthirst</div>
+<div class="rot-when">It's off cooldown.</div>
+</div>
+<span class="rot-cast">Cast it</span>
+</div>
+<div class="rot-next">Can't? Go to the next step ↓</div>
+<div class="rot-step ">
+<span class="rot-num">5</span>
+<div class="rot-icons">
+<img src="https://wow.zamimg.com/images/wow/icons/large/ability_rogue_ambush.jpg" alt="Heroic Strike" title="Heroic Strike">
+</div>
+<div class="rot-body">
+<div class="rot-name">Heroic Strike</div>
+<div class="rot-when">You have 40 rage or more. During the execute phase, only above 60 rage, while Bloodthirst and Whirlwind are on cooldown.</div>
+</div>
+<span class="rot-cast">Cast it</span>
+</div>
+<div class="rot-next">Can't? Go to the next step ↓</div>
+<div class="rot-step ">
+<span class="rot-num">6</span>
+<div class="rot-icons">
+<img src="https://wow.zamimg.com/images/wow/icons/large/ability_warrior_offensivestance.jpg" alt="Battle Stance" title="Battle Stance"><span class="rot-arrow">→</span>
+<img src="https://wow.zamimg.com/images/wow/icons/large/ability_gouge.jpg" alt="Rend" title="Rend">
+</div>
+<div class="rot-body">
+<div class="rot-name">
+Rend
+<span class="rot-via">via Battle Stance</span>
+</div>
+<div class="rot-when">Rend isn't on the boss.</div>
+<div>
+<span class="rot-tag ">Not during the execute phase</span>
+</div>
+</div>
+<span class="rot-cast">Cast it</span>
+</div>
+<div class="rot-next">Can't? Go to the next step ↓</div>
+<div class="rot-step ">
+<span class="rot-num">7</span>
+<div class="rot-icons">
+<img src="https://wow.zamimg.com/images/wow/icons/large/ability_racial_avatar.jpg" alt="Berserker Stance" title="Berserker Stance">
+</div>
+<div class="rot-body">
+<div class="rot-name">Berserker Stance</div>
+<div class="rot-when">You're in Battle Stance, and nothing above needs it.</div>
+</div>
+<span class="rot-cast">Cast it</span>
+</div>
+<div class="rot-next">Can't? Go to the next step ↓</div>
+<div class="rot-step ">
+<span class="rot-num">8</span>
+<div class="rot-icons">
+<img src="https://wow.zamimg.com/images/wow/icons/large/ability_shockwave.jpg" alt="Hamstring" title="Hamstring">
+</div>
+<div class="rot-body">
+<div class="rot-name">Hamstring</div>
+<div class="rot-when">Bloodthirst and Whirlwind are both on cooldown.</div>
+<div>
+<span class="rot-tag ">Needs Windfury</span>
+<span class="rot-tag ">Not during the execute phase</span>
+</div>
+</div>
+<span class="rot-cast">Cast it</span>
+</div>
+<div class="rot-next">Can't? Go to the next step ↓</div>
+<div class="rot-step ">
+<span class="rot-num">9</span>
+<div class="rot-icons">
+<img src="https://wow.zamimg.com/images/wow/icons/large/inv_potion_41.jpg" alt="Mighty Rage Potion" title="Mighty Rage Potion"><img src="https://wow.zamimg.com/images/wow/icons/large/ability_warrior_bloodfrenzy.jpg" alt="Reckless Swings" title="Reckless Swings"><img src="https://wow.zamimg.com/images/wow/icons/large/ability_racial_bloodrage.jpg" alt="Bloodrage" title="Bloodrage"><img src="https://wow.zamimg.com/images/wow/icons/large/ability_warrior_battleshout.jpg" alt="Battle Shout" title="Battle Shout">
+</div>
+<div class="rot-body">
+<div class="rot-name">Cooldowns</div>
+<div class="rot-when">Rage potion, Reckless Swings, Bloodrage and Battle Shout, whenever they're ready.</div>
+</div>
+<span class="rot-cast">Cast it</span>
+</div>
+<div class="rot-next">↓</div>
+<div class="rot-end">Nothing to cast: wait for the next global cooldown, and start again at the top</div>
+</div>
+<p>The rest of the chapter takes the extras one at a time.</p>
+<div class="figure">
+<span style="display:block;" id="fig:rotation-overview"></span>
+<img src="marrow_eternal_compendium_files/figure-html/rotation-overview-1.png" alt="What each part of the rotation is worth: how much more damage you do with it than with the same rotation without it. Pre-raid gear, raid buffs with Windfury, one boss." width="960"><p class="caption">
+Figure 8.1: What each part of the rotation is worth: how much more damage you do with it than with the same rotation without it. Pre-raid gear, raid buffs with Windfury, one boss.
+</p>
+</div>
+</div>
+<div id="rotation-overpower" class="section level2" number="8.3">
+<h2>
+<span class="header-section-number">8.3</span> Overpower<a class="anchor" aria-label="anchor" href="#rotation-overpower"><i class="fas fa-link"></i></a>
+</h2>
+<p><strong>How it works in Forever (wowsims).</strong> When the boss dodges one of your attacks, Overpower opens for 5 seconds. It needs Battle Stance, costs 5 rage, has a 5-second cooldown, and hits with your main hand’s normalized weapon damage plus 35. Improved Overpower (2/2 in the book’s build) gives it +50% crit chance.</p>
+<p>The cost isn’t the 5 rage. It’s the <strong>stance swap.</strong> When you change stance, you keep at most 25 rage: 10 from Tactical Mastery, which every warrior has, plus 15 from Improved Tactical Mastery 3/3. Anything above 25 is lost. So an Overpower cast at 60 rage really costs 5 rage plus the 35 you threw away.</p>
+<p><strong>Is it worth it?</strong> Yes, by a lot: weaving Overpower gives you <strong>5.5% more damage</strong> (48.5 damage per second), the biggest gain of any rotation choice here. Even if you swap at any rage, wasting whatever you have above 25, Overpower still gives 5.1%.</p>
+<p><strong>When to skip one.</strong> The only question is how much rage you’re willing to throw away:</p>
+<div class="figure">
+<span style="display:block;" id="fig:rotation-op-cap"></span>
+<img src="marrow_eternal_compendium_files/figure-html/rotation-op-cap-1.png" alt="How much more damage Overpower gives you than never casting it, depending on the most rage you're willing to have when you swap to Battle Stance for it. Above 25 rage, the rest is lost. The red dot is the gear sim's rotation (45 rage). The dashed line is swapping at any rage." width="960"><p class="caption">
+Figure 8.2: How much more damage Overpower gives you than never casting it, depending on the most rage you’re willing to have when you swap to Battle Stance for it. Above 25 rage, the rest is lost. The red dot is the gear sim’s rotation (45 rage). The dashed line is swapping at any rage.
+</p>
+</div>
+<ul>
+<li>
+<strong>Too strict (25 or 30 rage):</strong> you lose little or no rage, but you skip too many Overpowers: 11.2 a fight at 25 rage, against 16.4 at 45.</li>
+<li>
+<strong>Best (40 to 45 rage):</strong> 5.6% at 40, and 5.5% at 45. The two are within a tenth of a percent of each other.</li>
+<li>
+<strong>Too loose (above 50 rage):</strong> you get a few more Overpowers (17.8 a fight at any rage), but the rage you throw away would have bought more Heroic Strikes than the extra Overpowers are worth.</li>
+</ul>
+<p>So: <strong>swap for Overpower at 45 rage or less.</strong> Above that, let it go: Bloodthirst, Whirlwind and Heroic Strike will bring your rage down, and the next dodge opens Overpower again.</p>
+<p><strong>Where the damage comes from.</strong> Overpower itself does 72.9 damage per second. Some of it is paid back: the rage lost to swaps and the global cooldowns Overpower takes cost 15.2 damage per second of Execute and 8.5 of Heroic Strike.</p>
+<div class="figure">
+<span style="display:block;" id="fig:rotation-op-sources"></span>
+<img src="marrow_eternal_compendium_files/figure-html/rotation-op-sources-1.png" alt="Where the damage moves when you weave Overpower (at 45 rage or less), against never casting it: damage per second by source." width="960"><p class="caption">
+Figure 8.3: Where the damage moves when you weave Overpower (at 45 rage or less), against never casting it: damage per second by source.
+</p>
+</div>
+<p><strong>During the execute phase,</strong> keep weaving. Stopping Overpower during the execute phase costs 0.2% of your damage. A stricter limit during the execute phase only (swap at 25 rage or less, so you lose no rage that Execute could spend) adds 0.2%. That’s real, but too small to be worth one more rule to track in a fight, so we recommend not using it.</p>
+</div>
+<div id="rotation-hamstring" class="section level2" number="8.4">
+<h2>
+<span class="header-section-number">8.4</span> Hamstring<a class="anchor" aria-label="anchor" href="#rotation-hamstring"><i class="fas fa-link"></i></a>
+</h2>
+<p><strong>How it works in Forever (wowsims).</strong> Hamstring costs 10 rage and does 45 damage. On its own, that’s a poor trade. But it’s a main-hand attack, and every main-hand attack can trigger Windfury Totem, not just white swings. So with Windfury, Hamstring is a cheap extra roll for a Windfury hit.</p>
+<p><strong>Is it worth it?</strong> With Windfury, yes: <strong>2.2% more damage</strong> (20.3 damage per second). But only as a <strong>filler</strong>: cast it only when Bloodthirst and Whirlwind are both on cooldown for longer than a global cooldown, and never in their place.</p>
+<p><strong>Where the damage comes from.</strong> Hamstring’s own damage is small (7.8 damage per second). Most of the gain is Windfury (13.3), and more white swings: Hamstring spends rage that would have gone to Heroic Strikes, and a swing without a Heroic Strike queued is a white swing (17.4 more white damage, 28.4 less Heroic Strike).</p>
+<div class="figure">
+<span style="display:block;" id="fig:rotation-ham-sources"></span>
+<img src="marrow_eternal_compendium_files/figure-html/rotation-ham-sources-1.png" alt="Where the damage moves when you weave Hamstring (with Windfury), against never casting it: damage per second by source." width="960"><p class="caption">
+Figure 8.4: Where the damage moves when you weave Hamstring (with Windfury), against never casting it: damage per second by source.
+</p>
+</div>
+<!-- TODO: without Windfury the rotation never casts Hamstring, so it isn't simmed. Sim it once to say whether it's
+     worth anything without a shaman. -->
+</div>
+<div id="rotation-rend" class="section level2" number="8.5">
+<h2>
+<span class="header-section-number">8.5</span> Rend<a class="anchor" aria-label="anchor" href="#rotation-rend"><i class="fas fa-link"></i></a>
+</h2>
+<p><strong>How it works in Forever (wowsims).</strong> Rend costs 10 rage, needs Battle Stance (or Defensive), and bleeds the boss every 3 seconds for 21 seconds. In Forever each tick does 21 damage <strong>plus 2% of your attack power</strong>, so unlike Classic’s Rend it grows with your gear. With our warrior’s 1416 attack power, that’s about 49 a tick. (wowsims takes the 2% from logs of lower ranks; the top rank hasn’t been measured on its own yet.)</p>
+<p><strong>Is it worth it?</strong> Outside the execute phase, yes: <strong>1.7% more damage</strong> (15.2 damage per second). Rend does 26.9 damage per second of its own, and costs 7.3 of Heroic Strike in rage and global cooldowns.</p>
+<p><strong>Not during the execute phase.</strong> Rend there costs 0.6% of your damage. Every global cooldown during the execute phase is worth an Execute, and Rend takes some of them: 8.8 damage per second less from Execute, for 4.8 more from Rend.</p>
+</div>
+<div id="rotation-sources" class="section level2" number="8.6">
+<h2>
+<span class="header-section-number">8.6</span> Where the numbers come from<a class="anchor" aria-label="anchor" href="#rotation-sources"><i class="fas fa-link"></i></a>
+</h2>
+<ul>
+<li>
+<strong>From wowsims:</strong> every damage number, and the rules: the stance swap’s 25 rage, Overpower’s window and cost, Hamstring triggering Windfury, and Rend’s attack power share.</li>
+<li>
+<strong>Our choices:</strong> the setup (pre-raid gear, the gear sim’s raid buffs with Windfury, the raid’s Sunder Armor or Expose Armor, one level 63 boss for about 3 minutes) and the gear sim’s rotation, which each test changes one line of.</li>
+<li>
+<strong>How precise:</strong> each result is good to about ± 0.04%. Every variant plays the same fights, so a difference between two variants is more precise than that.</li>
+<li>
+<strong>What it doesn’t cover:</strong> more than one target, fights without Windfury, and Sunder Armor of your own.</li>
+</ul>
+</div>
+<div id="rotation-conclusion" class="section level2" number="8.7">
+<h2>
+<span class="header-section-number">8.7</span> Conclusion<a class="anchor" aria-label="anchor" href="#rotation-conclusion"><i class="fas fa-link"></i></a>
+</h2>
+<ol style="list-style-type: decimal">
+<li>
+<strong>Weave Overpower,</strong> but only at 45 rage or less: 5.5% more damage. A stance swap keeps only 25 rage, and the rest is lost. Keep weaving during the execute phase.</li>
+<li>
+<strong>With Windfury, fill gaps with Hamstring:</strong> 2.2% more damage, as long as it never takes the place of Bloodthirst or Whirlwind.</li>
+<li>
+<strong>Keep Rend up outside the execute phase,</strong> 1.7% more damage, <strong>and stop during it:</strong> there, every global cooldown belongs to Execute.</li>
+</ol>
+</div>
+<div id="rotation-changelog" class="section level2" number="8.8">
+<h2>
+<span class="header-section-number">8.8</span> Changelog<a class="anchor" aria-label="anchor" href="#rotation-changelog"><i class="fas fa-link"></i></a>
+</h2>
+<div class="inline-table"><table class="table table-sm">
+<caption>
+<span id="tab:unnamed-chunk-87">Table 8.2: </span>Rotation chapter versions, newest first.</caption>
+<colgroup>
+<col width="4%">
+<col width="6%">
+<col width="88%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Version</th>
+<th align="left">Date</th>
+<th align="left">What changed</th>
+</tr></thead>
+<tbody><tr class="odd">
+<td align="left">0.1.0</td>
+<td align="left">2026-12-01</td>
+<td align="left">First draft: the priority list, and what Overpower, Hamstring and Rend weaving are worth, simmed in wowsims with pre-raid gear and raid buffs.</td>
+</tr></tbody>
+</table></div>
+</div>
+</div>
+
+
+
+  <div class="chapter-nav">
+<div class="prev"><a href="stat-weights.html"><span class="header-section-number">7</span> Stat Weights</a></div>
+<div class="next"><a href="known-bugs.html"><span class="header-section-number">9</span> Known Bugs</a></div>
+</div></main><div class="col-md-3 col-lg-2 d-none d-md-block sidebar sidebar-chapter">
+    <nav id="toc" data-toggle="toc" aria-label="On this page"><h2>On this page</h2>
+      <ul class="nav navbar-nav">
+<li><a class="nav-link" href="#rotation"><span class="header-section-number">8</span> Rotation</a></li>
+<li><a class="nav-link" href="#rotation-warrior"><span class="header-section-number">8.1</span> Our warrior</a></li>
+<li><a class="nav-link" href="#rotation-priority"><span class="header-section-number">8.2</span> The priority list</a></li>
+<li><a class="nav-link" href="#rotation-overpower"><span class="header-section-number">8.3</span> Overpower</a></li>
+<li><a class="nav-link" href="#rotation-hamstring"><span class="header-section-number">8.4</span> Hamstring</a></li>
+<li><a class="nav-link" href="#rotation-rend"><span class="header-section-number">8.5</span> Rend</a></li>
+<li><a class="nav-link" href="#rotation-sources"><span class="header-section-number">8.6</span> Where the numbers come from</a></li>
+<li><a class="nav-link" href="#rotation-conclusion"><span class="header-section-number">8.7</span> Conclusion</a></li>
+<li><a class="nav-link" href="#rotation-changelog"><span class="header-section-number">8.8</span> Changelog</a></li>
+</ul>
+
+      <div class="book-extra">
+        <ul class="list-unstyled">
+          
+        </ul>
+</div>
+    </nav>
+</div>
+
+</div>
+</div> <!-- .container -->
+
+<footer class="bg-primary text-light mt-5"><div class="container"><div class="row">
+
+  <div class="col-12 col-md-6 mt-3">
+    <p>"<strong>Marrow’s Eternal Compendium of Dragonslaying</strong>" was written by Marrow. It was last built on 2026-12-01.</p>
+  </div>
+
+  <div class="col-12 col-md-6 mt-3">
+    <p>This book was built by the <a class="text-light" href="https://bookdown.org">bookdown</a> R package.</p>
+  </div>
+
+</div></div>
+</footer><!-- dynamically load mathjax for compatibility with self-contained --><script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    var src = "true";
+    if (src === "" || src === "true") src = "https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/latest.js?config=TeX-MML-AM_CHTML";
+    if (location.protocol !== "file:")
+      if (/^https?:/.test(src))
+        src = src.replace(/^https?:/, '');
+    script.src = src;
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script><script type="text/x-mathjax-config">const popovers = document.querySelectorAll('a.footnote-ref[data-toggle="popover"]');
+for (let popover of popovers) {
+  const div = document.createElement('div');
+  div.setAttribute('style', 'position: absolute; top: 0, left:0; width:0, height:0, overflow: hidden; visibility: hidden;');
+  div.innerHTML = popover.getAttribute('data-content');
+
+  var has_math = div.querySelector("span.math");
+  if (has_math) {
+    document.body.appendChild(div);
+    MathJax.Hub.Queue(["Typeset", MathJax.Hub, div]);
+    MathJax.Hub.Queue(function() {
+      popover.setAttribute('data-content', div.innerHTML);
+      document.body.removeChild(div);
+    })
+  }
+}
+</script>
+</body>
+</html>

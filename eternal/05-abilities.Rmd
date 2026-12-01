@@ -24,7 +24,7 @@ ws_phase <- function(ph, p = list()) { g <- gear[gear$phase == ph, ]; book_wowsi
 talents_ref   <- read_csv("data/talents/warrior_talents.csv", show_col_types = FALSE)
 abilities_ref <- read_csv("data/talents/warrior_abilities.csv", show_col_types = FALSE)
 
-game_colours <- c(Classic = "grey45", Forever = "#2c7fb8")
+game_colours <- c(Classic = "grey45", Forever = "#8f5a2a")
 profile <- function(game) modifyList(sim_defaults, if (game == "Classic") classic_talents else forever_talents)
 
 # `gear` (weapon DPS, attack power and crit at each phase) comes from the Scaling chapter.
@@ -174,7 +174,7 @@ ability_sims %>%
   ggplot(aes(phase, med, colour = ability, shape = ability)) +
   geom_pointrange(aes(ymin = lo, ymax = hi), position = position_dodge(width = 0.5)) +
   facet_wrap(~ game) +
-  scale_colour_manual(values = c(Bloodthirst = "#d95f02", Whirlwind = "#1b9e77")) +
+  scale_colour_manual(values = c(Bloodthirst = "#d1312a", Whirlwind = "#5b6b8c")) +
   labs(x = NULL, y = "Damage per rage (per fight)", colour = NULL, shape = NULL) +
   theme(legend.position = "bottom")
 ```
@@ -296,7 +296,7 @@ bt_2000 <- c(Classic = bt_raw_dpr("Classic", 2000), Forever = bt_raw_dpr("Foreve
 ```{r fig.cap="Execute's damage per rage against the rage spent on it, with and without Improved Execute (purple), and Bloodthirst's at 2000 attack power in each game (flat lines). Both are before armor and crits, which affect the two abilities the same way. Wherever a purple line is above a flat line, an Execute does more damage per rage than Bloodthirst.", fig.height=3.8}
 ggplot(exec_curve, aes(rage, dpr)) +
   geom_hline(data = tibble(game = names(bt_2000), bt = bt_2000), aes(yintercept = bt, colour = game), linewidth = 0.9) +
-  geom_line(aes(linetype = talent), colour = "#7570b3", linewidth = 1) +
+  geom_line(aes(linetype = talent), colour = "#5b6b8c", linewidth = 1) +
   geom_vline(xintercept = 30, linetype = "dotted", colour = "grey60") +
   annotate("text", x = 31, y = 58, label = "Bloodthirst's cost (30 rage)", hjust = 0, size = 3, colour = "grey45") +
   scale_colour_manual(values = game_colours, labels = function(g) paste(g, "Bloodthirst (2000 AP)")) +
@@ -492,7 +492,7 @@ This section is about a raid with no rogue on Expose Armor: 1 to 4 warriors, and
 ```{r sunder-stacks, fig.cap="How much more damage our warrior does with each stack of Sunder Armor than with none, adding one stack at a time. Each bar is what that stack adds, as a share of the damage with no stacks. One boss, with Faerie Fire or Curse of Recklessness up and nothing else on its armor.", fig.height=3.6, fig.width=10}
 sa_stacks %>% filter(stacks > 0) %>%
   ggplot(aes(factor(stacks), step_pct)) +
-  geom_col(width = 0.6, fill = "#2c7fb8") +
+  geom_col(width = 0.6, fill = "#8f5a2a") +
   geom_text(aes(label = sprintf("+%.1f%%", step_pct * 100)), vjust = -0.5, size = 3.5) +
   scale_y_continuous(labels = scales::percent, expand = expansion(mult = c(0, 0.12))) +
   labs(x = "Stack of Sunder Armor", y = "Damage this stack adds")
@@ -515,7 +515,7 @@ From behind the boss, Sunder Armor can miss or be dodged, but not parried. With 
 Say every warrior in the raid presses Sunder Armor on every global cooldown from the pull, until there are 5 stacks. Each round of Sunders goes out 1.5 seconds after the last, and the number that have landed after a few rounds follows a binomial distribution:
 
 ```{r sunder-ramp, fig.cap="The chance the boss has all 5 stacks of Sunder Armor, by the time of each round of Sunders after the pull, with 1 to 4 warriors all pressing Sunder on every global cooldown. Each Sunder lands 93.5% of the time (8% hit, the boss dodges 6.5%).", fig.height=4, fig.width=10}
-sa_cols <- c(`1` = "#fdae61", `2` = "#41b6c4", `3` = "#2c7fb8", `4` = "#253494")
+sa_cols <- c(`1` = "#c69b6d", `2` = "#b27d4c", `3` = "#8f5a2a", `4` = "#4a2a12")
 sa_full_by %>% bind_rows(tibble(warriors = 1:4, round = 0, time = -1.5, prob = 0)) %>%
   mutate(warriors = factor(warriors)) %>%
   ggplot(aes(time, prob, colour = warriors)) +
@@ -609,7 +609,7 @@ op_dpr %>% mutate(ability = fct_reorder(ability, dpr)) %>%
   ggplot(aes(ability, dpr, fill = kind)) +
   geom_col(width = 0.65) +
   geom_text(aes(label = f0(dpr)), hjust = -0.2, size = 3.3) +
-  scale_fill_manual(values = c(real = "#2c7fb8", `on paper` = "grey70"), name = NULL) +
+  scale_fill_manual(values = c(real = "#8f5a2a", `on paper` = "grey70"), name = NULL) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.1))) +
   coord_flip() + labs(x = NULL, y = "Damage per rage") +
   theme(legend.position = "bottom")
@@ -626,7 +626,7 @@ Swapping at a higher rage gets you more Overpowers, but each one throws away mor
 op_lim %>% filter(!is.na(step_dpr)) %>%
   mutate(step = factor(paste0(lag(limit, default = 25), " to ", limit), levels = paste0(lag(limit, default = 25), " to ", limit))) %>%
   ggplot(aes(step, step_dpr)) +
-  geom_col(width = 0.6, fill = "#2c7fb8") +
+  geom_col(width = 0.6, fill = "#8f5a2a") +
   geom_hline(yintercept = hs_net, linetype = "dashed", colour = "grey40") +
   annotate("text", x = 8.5, y = hs_net, label = "Heroic Strike", vjust = -0.5, size = 3, colour = "grey40") +
   labs(x = "Raising the swap limit (rage)", y = "Damage per rage of what it adds")
@@ -645,7 +645,7 @@ ex_w %>% select(-gain) %>% mutate(across(c(weave, none), ~ .x / .x[near(expertis
   filter(expertise <= ex_cap + 1e-9) %>%
   ggplot(aes(expertise, gain, colour = rotation)) +
   geom_line(linewidth = 1) + geom_point(size = 1.5) +
-  scale_colour_manual(values = c(`With Overpower weaving` = "#2c7fb8", Without = "grey55"), name = NULL) +
+  scale_colour_manual(values = c(`With Overpower weaving` = "#8f5a2a", Without = "grey55"), name = NULL) +
   scale_x_continuous(labels = scales::percent) + scale_y_continuous(labels = scales::percent) +
   labs(x = "Expertise", y = "More damage than with no expertise") +
   theme(legend.position = "bottom")
@@ -698,7 +698,7 @@ Everything else you do is cut by the boss's armor. Rend isn't, so the less the r
 rend_aw %>% mutate(label = recode(setup, raid = "Raid's armor debuffs up", none = "No armor debuffs"),
                    label = factor(label, levels = c("No armor debuffs", "Raid's armor debuffs up"))) %>%
   ggplot(aes(label, gain)) +
-  geom_col(width = 0.55, fill = "#2c7fb8") +
+  geom_col(width = 0.55, fill = "#8f5a2a") +
   geom_text(aes(label = sprintf("+%.1f%%", gain * 100)), hjust = -0.2, size = 3.5) +
   scale_y_continuous(labels = scales::percent, expand = expansion(mult = c(0, 0.15))) +
   coord_flip() + labs(x = NULL, y = "More damage with Rend")
@@ -713,7 +713,7 @@ rend_pw %>% transmute(ap, `Rend's damage per second` = rend_dps, `More damage wi
   pivot_longer(-ap) %>%
   mutate(name = factor(name, levels = c("Rend's damage per second", "More damage with Rend (%)"))) %>%
   ggplot(aes(ap, value)) +
-  geom_line(colour = "#2c7fb8", linewidth = 1) + geom_point(colour = "#2c7fb8", size = 1.8) +
+  geom_line(colour = "#8f5a2a", linewidth = 1) + geom_point(colour = "#8f5a2a", size = 1.8) +
   facet_wrap(~ name, scales = "free_y") +
   scale_x_continuous(labels = scales::label_comma()) +
   labs(x = "Attack power on the character sheet", y = NULL)

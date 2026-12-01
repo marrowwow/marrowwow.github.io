@@ -2,11 +2,19 @@
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/K2K82BNAQK)
 
-- `classic/` - Marrow's Compendium of Dragonslaying (World of Warcraft Classic). Kept as is. Renders into `docs/`.
-- `eternal/` - Marrow's Eternal Compendium of Dragonslaying (World of Warcraft: Forever). Work in progress.
-- `docs/` - Published build of the Classic guide.
+Fury warrior guides for World of Warcraft. Read them at **https://marrowwow.com**.
 
-The Classic guide can be read at https://01a0bad7-106c-87b4-a48f-17061469cc4d.share.connect.posit.cloud/
+- **Marrow's Eternal Compendium of Dragonslaying** (World of Warcraft: Forever, in progress): https://marrowwow.com/eternal/
+- **Marrow's Compendium of Dragonslaying** (World of Warcraft Classic, kept as is): https://marrowwow.com/classic/
 
-- Eternal guide (in progress): https://ppach-warriorcompendium.share.connect.posit.cloud/
-  Publish with `Rscript deploy.R` from `eternal/`.
+## Layout
+
+- `eternal/` - the Eternal book (bookdown). Its numbers come from wowsims; see `eternal/SIMS.md`.
+- `classic/` - the Classic guide (bookdown). Renders into `docs/classic/`.
+- `docs/` - the website, served by GitHub Pages at marrowwow.com: `docs/eternal/`, `docs/classic/`, and a root page
+  that redirects to the Eternal book.
+
+## Publishing
+
+From `eternal/`, run `Rscript deploy.R`. It renders the book and copies it into `docs/eternal/`. Commit and push
+`docs/` to publish it. `Rscript deploy.R --posit` also updates the old Posit Connect Cloud copy.

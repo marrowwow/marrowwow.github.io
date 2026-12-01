@@ -18,6 +18,7 @@ rsconnect/
 !classic/index.Rmd
 !eternal/_bookdown.yml
 !eternal/_output.yml
+!eternal/theme/*.css
 !eternal/index.Rmd
 !.github/FUNDING.yml
 !eternal/rsconnect/
@@ -35,3 +36,9 @@ eternal/data/*.zip
 eternal/data/talents/data.json
 eternal/_preview/
 eternal/data/*.log.err
+
+# The website (GitHub Pages) is everything under docs/: publish it whole, including the
+# stylesheets and other files the patterns above would otherwise ignore
+!docs/**/*.css
+!docs/**/*.txt
+!docs/**/*.yml
