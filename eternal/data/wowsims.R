@@ -1,7 +1,9 @@
 # The bridge from the book to wowsims (github.com/wowsims/forever), the community simulator for WoW: Forever. The
 # book treats wowsims as the source of truth for how the game works today.
 #
-#   wowsims_ensure()            updates the wowsims clone and rebuilds wowsimcli if origin/master moved (once per R session)
+#   wowsims_ensure()            uses wowsimcli built from the commit in data/wowsims.lock (built if needed; never fetches)
+#   wowsims_update()            fetches wowsims and shows what changed since the lock; apply = TRUE moves the lock
+#                               (both in data/wowsims_version.R)
 #   book_wowsims(phase, ...)    the book's warrior as a wowsims setup: its weapons, attack power, crit and hit, talents
 #                               and rotation (see "The book's warrior" below)
 #   wowsims_run(p)              runs a setup and returns tidy results
@@ -19,31 +21,44 @@
 # wowsims_basis() below), so a wowsims commit that changes nothing the book uses keeps every cache.
 # See SIMS.md for how the book's sims run and how to refresh them.
 
-# The wowsims clone and the shared tools (wowsims_update.ps1, statsheet) sit next to this repo, under one parent folder
-# (see ../../wow-sim-tools/README.md). Override with WOWSIMS_REPO and WOW_SIM_TOOLS.
-wowsims_repo  <- function() normalizePath(Sys.getenv("WOWSIMS_REPO", "../../wowsims-forever"), "/", mustWork = FALSE)
-wowsims_tools <- function() normalizePath(Sys.getenv("WOW_SIM_TOOLS", "../../wow-sim-tools"), "/", mustWork = FALSE)
-wowsims_bin  <- function(name = "wowsimcli") file.path(wowsims_repo(), "bin", paste0(name, ".exe"))
+# The wowsims clone and the shared tools (statsheet) sit next to this repo, under one parent folder
+# (see ../../wow-sim-tools/README.md). Override the parent folder with WOW_ROOT (for a checkout somewhere else, such as
+# a git worktree), or each one with WOWSIMS_REPO and WOW_SIM_TOOLS. The book doesn't use the clone's checkout or its
+# bin/wowsimcli.exe: it builds the locked commit into its own folder (data/wowsims_version.R).
+wow_root      <- function(...) file.path(Sys.getenv("WOW_ROOT", "../.."), ...)
+wowsims_repo  <- function() normalizePath(Sys.getenv("WOWSIMS_REPO", wow_root("wowsims-forever")), "/", mustWork = FALSE)
+wowsims_tools <- function() normalizePath(Sys.getenv("WOW_SIM_TOOLS", wow_root("wow-sim-tools")), "/", mustWork = FALSE)
+# The binaries built from the locked commit (see data/wowsims_version.R)
+wowsims_bin  <- function(name = "wowsimcli") {
+  if (is.null(.wowsims$bin_dir)) wowsims_ensure()
+  file.path(.wowsims$bin_dir, paste0(name, ".exe"))
+}
 .wowsims <- if (exists(".wowsims", inherits = FALSE) && is.environment(.wowsims)) .wowsims else new.env(parent = emptyenv())   # kept when sourced again
 `%||%` <- function(a, b) if (is.null(a)) b else a
 json_obj <- function(x = list()) if (length(x)) x else structure(list(), names = character(0))   # {} in JSON
 
-# Run wow-sim-tools/wowsims_update.ps1 (fetch, fast-forward, rebuild if needed), once per R session. With
-# options(wowsims.offline = TRUE) it skips the fetch but still rebuilds a binary that doesn't match the checkout.
-# Stops if the update or the build fails, or if the binary isn't from the checked-out commit.
-wowsims_ensure <- function() {
-  if (!is.null(.wowsims$version)) return(.wowsims$version)
-  script <- normalizePath(file.path(wowsims_tools(), "wowsims_update.ps1"), mustWork = TRUE)
-  args <- c("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", shQuote(script), "-Repo", shQuote(wowsims_repo()))
-  if (isTRUE(getOption("wowsims.offline"))) args <- c(args, "-Offline")
-  status <- system2("powershell", args)
-  if (!identical(status, 0L)) stop("wowsims update failed (see the messages above); not using a stale wowsimcli", call. = FALSE)
-  v <- jsonlite::fromJSON(file.path(wowsims_repo(), "bin", "wowsimcli.version.json"))
-  head <- system2("git", c("-C", shQuote(wowsims_repo()), "rev-parse", "HEAD"), stdout = TRUE)
-  if (!identical(v$commit, head)) stop("wowsimcli was built from ", v$short, " but the clone is at ", substr(head, 1, 7), call. = FALSE)
-  .wowsims$version <- v
-  .wowsims$basis <- wowsims_check_basis(v)
-  v
+source("data/wowsims_version.R")   # data/wowsims.lock, wowsims_ensure(), wowsims_build() and wowsims_update()
+
+# After wowsims_ensure() has read the lock: check the locked commit against the basis (below).
+wowsims_after_ensure <- function(v) .wowsims$basis <- wowsims_check_basis(v)
+# When wowsims_update(apply = TRUE) moves the lock: the next render checks the new commit against the basis with the
+# canaries. force = TRUE makes the new commit the basis, so every cache re-runs.
+wowsims_revalidate <- function(plan, force = FALSE) {
+  if (force) unlink("data/sim_cache/wowsims/basis.rds")
+  message("The next render checks @", plan$to$short, " against the basis with the canaries",
+          if (force) " (forced: it becomes the basis, and every wowsims sim re-runs)")
+  invisible(NULL)
+}
+
+# Parallel workers: load this file and use the same version and binaries as this session, without re-checking.
+wowsims_cluster_init <- function(cl) {
+  v <- wowsims_ensure(); bin_dir <- .wowsims$bin_dir
+  init <- function(wd, v, bin_dir) {
+    setwd(wd); source("data/wowsims.R"); .wowsims$version <- v; .wowsims$bin_dir <- bin_dir; NULL
+  }
+  environment(init) <- globalenv()   # don't ship this frame (and the cluster) to the workers
+  parallel::clusterCall(cl, init, getwd(), v, bin_dir)
+  invisible(NULL)
 }
 
 # ---- Which commit the caches are keyed on ----------------------------------------------------------------------------
@@ -345,9 +360,8 @@ wowsims_fights <- function(name, setups, n, seed0 = 1000, log = TRUE,
   message("Running wowsims fight by fight: ", name, " @", v$short, " (", length(setups), " setups x ", n, " fights)")
   jobs <- expand.grid(fight = seq_len(n), setup = names(setups), stringsAsFactors = FALSE)
   cl <- parallel::makeCluster(workers); on.exit(parallel::stopCluster(cl))
-  parallel::clusterCall(cl, setwd, getwd())
-  parallel::clusterExport(cl, c("reqs", "durs", "seed0", "log", "v"), envir = environment())
-  invisible(parallel::clusterEvalQ(cl, { source("data/wowsims.R"); .wowsims$version <- v; NULL }))
+  wowsims_cluster_init(cl)
+  parallel::clusterExport(cl, c("reqs", "durs", "seed0", "log"), envir = environment())
   rows <- parallel::parLapplyLB(cl, split(jobs, seq_len(nrow(jobs))), function(j) {
     req <- reqs[[j$setup]]
     req$simOptions <- list(iterations = 1, randomSeed = seed0 + j$fight, debugFirstIteration = log)
@@ -494,9 +508,8 @@ cached_wowsims_many <- function(jobs, workers = max(1, min(12, parallel::detectC
     message("Running ", length(todo), " wowsims jobs @", v$short)
     if (length(todo) > 4 && workers > 1) {
       cl <- parallel::makeCluster(min(workers, length(todo))); on.exit(parallel::stopCluster(cl))
-      parallel::clusterCall(cl, setwd, getwd())
-      parallel::clusterExport(cl, c("v", "run"), envir = environment())
-      invisible(parallel::clusterEvalQ(cl, { source("data/wowsims.R"); .wowsims$version <- v; NULL }))
+      wowsims_cluster_init(cl)
+      parallel::clusterExport(cl, "run", envir = environment())
       parallel::clusterMap(cl, run, jobs[todo], keys[todo], path[todo], .scheduling = "dynamic")
     } else Map(run, jobs[todo], keys[todo], path[todo])
   }
@@ -539,7 +552,7 @@ raid_gear <- c(
 
 raid_defaults <- list(
   spec = "dps_warrior", talents = wowsims_defaults$talents,
-  apl = "../../auction-watch/gear-sim/fury.apl.siml",
+  apl = wow_root("auction-watch/gear-sim/fury.apl.siml"),
   settings = c("race human", "profession1 blacksmithing", "profession2 mining", "reaction_time 100ms",
                "distance_from_target 25", "default_stance berserker", "starting_rage 50", "queue_delay 250",
                "stance_snapshot, use_battle_shout"),
@@ -614,9 +627,7 @@ raid_wowsims_many <- function(jobs, workers = max(1, min(12, parallel::detectCor
     environment(run) <- environment(raid_sources)   # don't ship this function's frame (and the cluster) to the workers
     if (length(todo) > 1 && workers > 1) {
       cl <- parallel::makeCluster(min(workers, length(todo))); on.exit(parallel::stopCluster(cl))
-      parallel::clusterCall(cl, setwd, getwd())
-      parallel::clusterExport(cl, "v", envir = environment())
-      invisible(parallel::clusterEvalQ(cl, { source("data/wowsims.R"); .wowsims$version <- v; NULL }))
+      wowsims_cluster_init(cl)
       parallel::clusterMap(cl, run, reqs[todo], durs[todo], keys[todo], path[todo], MoreArgs = list(v = v),
                            .scheduling = "dynamic")
     } else Map(run, reqs[todo], durs[todo], keys[todo], path[todo], MoreArgs = list(v = v))

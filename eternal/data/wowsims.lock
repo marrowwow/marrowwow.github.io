@@ -1,0 +1,6 @@
+# The wowsims commit the book is simmed with. Move it with wowsims_update(apply = TRUE) (data/wowsims_version.R),
+# not by hand: the update also re-validates the caches in data/sim_cache/wowsims/.
+commit: 297848da6458d55bd921d55476eda6bb46ae2584
+short: 297848d
+date: 2026-12-01
+subject: Merge pull request #1332 from wowsims/apl/headmasters-charge-prepull

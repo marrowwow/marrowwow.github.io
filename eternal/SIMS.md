@@ -50,7 +50,7 @@ things.
 
 | Function                            | What it does                                                                                       |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `wowsims_ensure()`                  | Runs `wow-sim-tools/wowsims_update.ps1` once per R session. Every wowsims call goes through it.    |
+| `wowsims_ensure()`                  | Uses wowsimcli built from the commit in `data/wowsims.lock`, building it if needed. Never fetches. Every wowsims call goes through it. |
 | `cached_wowsims(name, p)`           | One multi-iteration run, cached in `data/sim_cache/wowsims/name.rds`.                              |
 | `wowsims_fights(name, setups, n)`   | `n` one-iteration fights per setup, on parallel workers. Fight *i* gets seed `seed0 + i` in every setup, so setups are paired. Each fight's combat log gives Heroic Strike times, rage per Execute and an approximate "Bloodthirst starved" share. Returns the columns of `fight_sim.R`'s `simulate_fight`, cached. |
 | `cached_wowsims_many(jobs)`         | Many runs of the book's warrior on parallel workers. Each job is the arguments to `book_wowsims()` plus iterations and seed, cached in `data/sim_cache/wowsims/jobs/` and keyed on those arguments, so a cached job skips calibrating the sheet. The Stat Weights chapter's runs (`data/stat_weights.R`) use it. |
@@ -79,30 +79,39 @@ wowsims, add a canary for it in `wowsims_canaries()`. To key every cache on the 
 
 ## Keeping wowsims current
 
-`wow-sim-tools/wowsims_update.ps1` runs these steps (the gear sim calls it too):
+The book is pinned to one wowsims commit: `data/wowsims.lock`. A render uses that commit and nothing else. It never
+fetches, so a render that only changes a chart can't pick up a new wowsims by accident.
 
-1. It runs `git fetch`. If `origin/master` moved, it fast-forwards the clone. Then it prints the commit range and
-   the commits that touch `sim/warrior`, `sim/common/forever`, `sim/core` or `proto`.
-2. If the binary isn't from the checked-out commit, it regenerates the protos and rebuilds `bin\wowsimcli.exe`. It
-   also builds `bin\wowsimcli-statsheet.exe` (from `wow-sim-tools/statsheet`). A running binary is moved aside, not
-   overwritten.
-3. It writes `bin\wowsimcli.version.json` with the commit hash and date.
+Each commit is built once, into its own folder: `wowsims-pinned/<commit>/` next to the clone (or `WOWSIMS_PINNED`).
+The build uses a detached worktree of the clone (`wowsims-pinned/_src`), so it never moves the clone's checkout or
+touches its `bin\wowsimcli.exe`, which the gear sim keeps current with `wow-sim-tools/wowsims_update.ps1`. If the
+locked commit has no build yet, the render builds it (about 30 seconds with a warm Go cache). The render stops if the
+clone doesn't have the commit or the build fails. Building needs Go, `protoc` and `protoc-gen-go`, as the script does.
 
-The script stops with an error in these cases: the fetch fails, the clone has local changes or commits, the pull is
-not a fast-forward, or a build fails. After a failure, the version file still names the old commit. R refuses a
-binary whose version file doesn't match the checkout, so the book never quietly uses a stale build.
+To move to a newer wowsims, run the update from `eternal/`:
+
+```
+Rscript data/wowsims_update.R            # fetch, and show what changed since the lock
+Rscript data/wowsims_update.R --apply    # also build it and move the lock
+```
+
+(or `wowsims_update()` and `wowsims_update(apply = TRUE)` in R; `--to <ref>` picks a commit other than
+`origin/master`). The first form changes nothing. It prints the commit range, the files changed by area (warrior,
+core, shared, proto, data, other classes, outside the sim), the files the book's sims can reach, and the commits that
+touch them. Read that list before you apply: if a commit changes a warrior or Forever rule, the text and
+`fight_sim.R` need to follow it.
 
 ## Refreshing the numbers
 
-- **Normal render:** run `bookdown::render_book("index.Rmd")` or `Rscript deploy.R`. The render updates wowsims and
-  re-runs only the sims whose inputs or basis commit changed. A full re-run of the wowsims sims takes about an hour
+- **Normal render:** run `bookdown::render_book("index.Rmd")` or `Rscript deploy.R`. The render uses the locked
+  wowsims and re-runs only the sims whose inputs or basis commit changed. A full re-run of the wowsims sims takes about an hour
   on 12 workers. The biggest part is the 441-cell crit grid in Rage on Crit.
 - **Stat Weights:** its runs (about 3,500 at first) take about an hour. Run `Rscript data/sw_prewarm.R` before a
   render to do them on their own.
-- **No network:** set `options(wowsims.offline = TRUE)` before you render.
-- **Update wowsims by hand:** run `powershell -ExecutionPolicy Bypass -File ..\..\wow-sim-tools\wowsims_update.ps1` (add `-Force`
-  to rebuild anyway).
+- **Update wowsims:** `Rscript data/wowsims_update.R`, then `--apply` (see above).
+- **A checkout somewhere else** (a git worktree, say): set `WOW_ROOT` to the folder that holds `wowsims-forever`,
+  `wow-sim-tools` and `auction-watch`.
 - **Force every sim to run again:** delete `data/sim_cache/` (our simulator) or `data/sim_cache/wowsims/` (wowsims).
-- **When wowsims changes a rule:** the numbers update by themselves, but the text and `fight_sim.R` don't. Read the
-  "commits touching ..." list the update prints. If one changes a warrior or Forever rule, bring `fight_sim.R`'s
+- **When wowsims changes a rule:** the numbers update with the lock, but the text and `fight_sim.R` don't. Read the
+  "commits touching them" list the update prints. If one changes a warrior or Forever rule, bring `fight_sim.R`'s
   Forever rules and the text in line with it.
