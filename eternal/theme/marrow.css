@@ -109,14 +109,14 @@ blockquote::before {
 body::before { height: 5px; }
 
 /* Ko-fi: quiet pill in the sidebar, short card at the end of each chapter */
-.kofi-side, .kofi-note a {
+.kofi-side, .kofi-note a, .kofi-inline {
   display: inline-flex; align-items: center; gap: .4rem;
   padding: .4rem .9rem; border-radius: 999px; font-size: .85rem; font-weight: 600;
   color: #fff !important; background: var(--brown); border: 0 !important;
   box-shadow: 0 2px 5px -1px rgba(50,50,93,.2), 0 1px 3px -1px rgba(0,0,0,.25);
   transition: background .15s, transform .15s;
 }
-.kofi-side:hover, .kofi-note a:hover { background: var(--rage); color: #fff !important; transform: translateY(-1px); }
+.kofi-side:hover, .kofi-note a:hover, .kofi-inline:hover { background: var(--rage); color: #fff !important; transform: translateY(-1px); }
 .kofi-side { margin: 1rem 0 0 .25rem; }
 .kofi-note {
   margin: 3rem 0 1.5rem; padding: 1rem 1.25rem; border-radius: 12px;
@@ -124,3 +124,15 @@ body::before { height: 5px; }
   display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
 }
 .kofi-note p { margin: 0; color: var(--text); font-size: .95rem; }
+.kofi-inline { border-bottom: 0 !important; }
+
+/* Plots fit the text column: knitr gives every chart a fixed width (960px at fig.width = 10) that is wider than the
+   column, so bs4_book's figure box scrolled sideways. Scale them down instead; they are drawn at 2x, so they stay sharp. */
+main img, .figure img, figure img { max-width: 100%; height: auto; }
+.figure, figure { overflow-x: visible; }
+main .html-widget { max-width: 100%; }
+
+/* "← marrowwow.com" above the book's title */
+.site-home { display: inline-block; font-size: .8rem; font-weight: 500; color: var(--muted) !important; margin: .25rem 0 .35rem;
+             border: 0 !important; }
+.site-home:hover { color: var(--rage) !important; }

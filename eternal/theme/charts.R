@@ -41,3 +41,18 @@ options(
   ggplot2.continuous.colour = function(...) scale_colour_gradientn(colours = warrior_seq, ...),
   ggplot2.continuous.fill   = function(...) scale_fill_gradientn(colours = warrior_seq, ...)
 )
+
+# Interactive version of a book chart: the same ggplot, drawn by plotly so readers can hover for exact values, and
+# sized to the text column on any screen. Put the hover text in a `text` aesthetic (ggplot warns it doesn't know
+# it; plotly uses it). Use with the chunk option out.width = "100%", like the other plotly charts in the book.
+book_plotly <- function(p, legend = FALSE) {
+  plotly::ggplotly(p, tooltip = "text") |>
+    plotly::layout(
+      showlegend = legend,
+      legend     = list(orientation = "h", x = 0, y = -0.2, title = list(text = "")),
+      font       = list(family = "Inter, sans-serif", color = warrior[["text"]]),
+      hoverlabel = list(bgcolor = "white", bordercolor = warrior[["tan"]],
+                        font = list(family = "Inter, sans-serif", color = warrior[["ink"]]))
+    ) |>
+    plotly::config(displayModeBar = FALSE)
+}

@@ -11,3 +11,22 @@ description: "A Warrior guide for World of Warcraft: Forever."
 # Preamble
 
 This is a guide on how to play Warrior in World of Warcraft: Forever
+
+Hi! First of all, thank you for reading this doc. I hope it teaches you something and makes you understand warriors in WoW: Forever in a bit more depth.
+
+Secondly, this doc is definitely geared towards players that want to min max. If that's not you, that's completely fine! But keep in mind if I say something is "viable" or "not viable", I'm usually talking with that tier of play in context. The majority of WoW encounters are very easy and you can make subpar decisions and still clear it. At the end of the day, play how you like playing.
+
+About me: I've been playing WoW for way too long, initially on 2004 Classic and later in various private servers through time (Elysium, Zeth'kur, Light's Hope, etc) and finally in 2019 Classic and TBC, where I was usually in the top ~200-300 Fury Warriors for any given tier on Warcraft Logs. This is to say I'm not the best, but I do think I know what I'm talking about for the most part.
+
+In my personal life, I'm a Senior Data Scientist which will make sense as you go through this book. Ultimately I write it mostly to satisfy my own curiosity, but also in part to help other players understand the Warrior class and all its nuances. I think teaching people is fun, and I think stats is fun, so combining both scratches an itch.
+
+Having a fulltime job does mean that, from time to time, I won't be able to update this document with the latest changes. Sometimes, my motivation also wanes and it means that sections might be out of date - please check the changelog or the first line of each chapter to check if that's the case or not (hopefully not)
+
+Lastly, if you find a bug please feel free to submit it to [GitHub](https://github.com/marrowwow/marrowwow.github.io/issues). And if this was helpful to you in any way and you want to buy me a coffee, that wouldn't hurt either - just click the button.
+
+<a class="kofi-inline" href="https://ko-fi.com/K2K82BNAQK" target="_blank" rel="noopener"><span aria-hidden="true">&#9749;</span> Support me on Ko-fi</a>
+
+Thanks in advance and I hope you enjoy the read!
+
+| Marrow Bloodrage
+| Alliance - NA - PvP

@@ -347,7 +347,7 @@ up_gain <- up_rects %>% mutate(area = (xmax - xmin) * (ymax - ymin)) %>% group_b
 ug <- function(g, pt) sum(up_gain$area[up_gain$game == g & up_gain$part == pt])
 ```
 
-```{r scaling-upgrade, fig.cap="Upgrading from a pre-BiS-like weapon to a phase 4-like one, in rage blocks. Light grey: what your rage bought before. Blue: the same rage buys more, because every ability hits harder (both games). Orange: new rage from your bigger hits, spent on the next abilities in line. Only Classic gets any: in Forever, your rage stays where it was.", fig.height=5.5}
+```{r scaling-upgrade, fig.cap="Upgrading from a pre-BiS-like weapon to a phase 4-like one, in rage blocks. Light grey: what your rage bought before. Tan: the same rage buys more, because every ability hits harder (both games). Red: new rage from your bigger hits, spent on the next abilities in line. Only Classic gets any: in Forever, your rage stays where it was.", fig.height=5.5}
 ggplot(upgrade) +
   geom_rect(aes(xmin = start1, xmax = end1, ymin = 0, ymax = dpr1), fill = NA, colour = "grey75") +
   geom_rect(data = up_rects, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = part)) +
@@ -393,7 +393,7 @@ edges <- ladder("Classic", p2_dps)$blocks
 side_cross <- approx(side$income[side$game == "Classic"], dps_line, xout = edges$end[2])$y   # where Classic covers Whirlwind
 ```
 
-```{r scaling-side, fig.cap=paste0("Where your rage runs out as your gear gets better. The shaded bands are the rage blocks from Figure \\@ref(fig:scaling-blocks) stacked up: the first ", round(edges$end[1], 1), " rage per second goes to Bloodthirst, the next up to ", round(edges$end[2], 1), " to Whirlwind, and anything above that to Heroic Strike. Forever's rage (blue) is the same at every phase, just past the core rotation. Classic's (grey) climbs with gear: it can't afford every Whirlwind until about ", round(side_cross), " weapon DPS, and then moves on into Heroic Strike."), fig.height=4.2}
+```{r scaling-side, fig.cap=paste0("Where your rage runs out as your gear gets better. The shaded bands are the rage blocks from Figure \\@ref(fig:scaling-blocks) stacked up: the first ", round(edges$end[1], 1), " rage per second goes to Bloodthirst, the next up to ", round(edges$end[2], 1), " to Whirlwind, and anything above that to Heroic Strike. Forever's rage (brown) is the same at every phase, just past the core rotation. Classic's (grey) climbs with gear: it can't afford every Whirlwind until about ", round(side_cross), " weapon DPS, and then moves on into Heroic Strike."), fig.height=4.2}
 y_top <- max(side$income) + 1.5
 ggplot(side, aes(dps, income, colour = game)) +
   annotate("rect", xmin = -Inf, xmax = Inf, ymin = 0, ymax = edges$end[1], fill = "#f4c7c2", alpha = 0.6) +
@@ -432,7 +432,7 @@ oh_gap_share <- (srcv("Forever", "Pre-BiS", "Off hand") - srcv("Classic", "Pre-B
   (src_total("Forever", "Pre-BiS") - src_total("Classic", "Pre-BiS"))
 ```
 
-```{r scaling-sources, fig.cap=paste0("Where the rage per second comes from, for our dual wielder against a boss, at three phases. The main hands (blue) are close with pre-BiS-like gear, and Classic's pulls ahead as its hits get bigger. The big difference is the off hand (orange): Forever's gives about ", sprintf("%.1f", srcv("Forever", "Pre-BiS", "Off hand") / srcv("Classic", "Pre-BiS", "Off hand")), " times as much rage as Classic's with pre-BiS-like gear, and ", if (srcv("Forever", "Phase 4", "Off hand") > srcv("Classic", "Phase 4", "Off hand")) "more than Classic's even with phase 4-like gear." else "about as much as Classic's by phase 4."), fig.height=4.2}
+```{r scaling-sources, fig.cap=paste0("Where the rage per second comes from, for our dual wielder against a boss, at three phases. The main hands (tan) are close with pre-BiS-like gear, and Classic's pulls ahead as its hits get bigger. The big difference is the off hand (red): Forever's gives about ", sprintf("%.1f", srcv("Forever", "Pre-BiS", "Off hand") / srcv("Classic", "Pre-BiS", "Off hand")), " times as much rage as Classic's with pre-BiS-like gear, and ", if (srcv("Forever", "Phase 4", "Off hand") > srcv("Classic", "Phase 4", "Off hand")) "more than Classic's even with phase 4-like gear." else "about as much as Classic's by phase 4."), fig.height=4.2}
 ggplot2::ggplot(sources, aes(rage, game, fill = source)) +   # values on the x axis, so x starts at 0 instead
   geom_col(width = 0.65) +
   expand_limits(x = 0) +
@@ -447,7 +447,7 @@ ggplot2::ggplot(sources, aes(rage, game, fill = source)) +   # values on the x a
   theme(legend.position = "bottom")
 ```
 
-With pre-BiS-like gear, Forever's main hand is ahead (`r sprintf("%.1f", srcv("Forever", "Pre-BiS", "Main hand"))` per second, against `r sprintf("%.1f", srcv("Classic", "Pre-BiS", "Main hand"))` in Classic), partly because its crits give double rage. The off hands are further apart: `r sprintf("%.1f", srcv("Forever", "Pre-BiS", "Off hand"))` against `r sprintf("%.1f", srcv("Classic", "Pre-BiS", "Off hand"))`. That one bar is `r round(oh_gap_share * 100)`% of the gap between the two games. Forever's new **Reckless Swings** (purple) is another `r round(srcv("Forever", "Pre-BiS", "Reckless Swings") / (src_total("Forever", "Pre-BiS") - src_total("Classic", "Pre-BiS")) * 100)`%, added on 2 November: every `r sim_defaults$rs_cd` seconds, your next `r sim_defaults$rs_charges` attacks give `r forever_talents$rs_rage` extra rage each. A dual wielder lands that many attacks well within its `r sim_defaults$rs_dur` seconds, so it's a steady `r sprintf("%.2f", srcv("Forever", "Pre-BiS", "Reckless Swings"))` rage per second at every phase, for 25% of your base health each time. It gets its own section [below](#reckless-swings).
+With pre-BiS-like gear, Forever's main hand is ahead (`r sprintf("%.1f", srcv("Forever", "Pre-BiS", "Main hand"))` per second, against `r sprintf("%.1f", srcv("Classic", "Pre-BiS", "Main hand"))` in Classic), partly because its crits give double rage. The off hands are further apart: `r sprintf("%.1f", srcv("Forever", "Pre-BiS", "Off hand"))` against `r sprintf("%.1f", srcv("Classic", "Pre-BiS", "Off hand"))`. That one bar is `r round(oh_gap_share * 100)`% of the gap between the two games. Forever's new **Reckless Swings** (slate) is another `r round(srcv("Forever", "Pre-BiS", "Reckless Swings") / (src_total("Forever", "Pre-BiS") - src_total("Classic", "Pre-BiS")) * 100)`%, added on 2 November: every `r sim_defaults$rs_cd` seconds, your next `r sim_defaults$rs_charges` attacks give `r forever_talents$rs_rage` extra rage each. A dual wielder lands that many attacks well within its `r sim_defaults$rs_dur` seconds, so it's a steady `r sprintf("%.2f", srcv("Forever", "Pre-BiS", "Reckless Swings"))` rage per second at every phase, for 25% of your base health each time. It gets its own section [below](#reckless-swings).
 
 ### Why the off hands are so different
 
@@ -548,16 +548,16 @@ at <- function(g, ph) dps_curve$med[dps_curve$game == g & dps_curve$dps == phase
 growth <- function(g) at(g, "Phase 4") / at(g, "Pre-BiS") - 1
 ```
 
-```{r scaling-dps, fig.cap=paste0("Damage per second in simulated fights as the weapon gets better (lines: the typical fight; bands: the middle 90% of fights). Forever's damage climbs in a straight line. Classic's starts lower and climbs faster, ", if (is.na(dps_cross)) paste0("but doesn't catch Forever by phase 4: ", round(at("Classic", "Phase 4")), " against ", round(at("Forever", "Phase 4")), " damage per second there.") else paste0("and passes Forever at about ", round(dps_cross), " weapon DPS.")), fig.height=4.2}
-ggplot(dps_curve, aes(dps, med, colour = game, fill = game)) +
+```{r scaling-dps, fig.cap=paste0("Damage per second in simulated fights as the weapon gets better (lines: the typical fight; bands: the middle 90% of fights). Forever's damage climbs in a straight line. Classic's starts lower and climbs faster, ", if (is.na(dps_cross)) paste0("but doesn't catch Forever by phase 4: ", round(at("Classic", "Phase 4")), " against ", round(at("Forever", "Phase 4")), " damage per second there.") else paste0("and passes Forever at about ", round(dps_cross), " weapon DPS.")), fig.height=4.2, out.width="100%"}
+dps_curve <- dps_curve %>% mutate(text = sprintf("%s, %.0f weapon DPS<br>Typical fight: <b>%.0f</b> damage per second<br>Middle 90%% of fights: %.0f to %.0f",
+                                                 game, dps, med, lo, hi))
+book_plotly(ggplot(dps_curve, aes(dps, med, colour = game, fill = game)) +
   phase_marks(max(dps_curve$hi)) +
   geom_ribbon(aes(ymin = lo, ymax = hi), alpha = 0.15, colour = NA) +
-  geom_line(linewidth = 1.2) +
-  geom_text(data = ~ .x %>% group_by(game) %>% slice_max(dps), aes(label = game), hjust = 1,
-            vjust = ifelse(c("Classic", "Forever") == "Classic", -1.2, 2), size = 3.5) +
-  scale_colour_manual(values = game_colours, guide = "none") +
+  geom_line(linewidth = 1.2) + geom_point(aes(text = text), size = 1, alpha = 0) +
+  scale_colour_manual(values = game_colours) +
   scale_fill_manual(values = game_colours, guide = "none") +
-  labs(x = "Main-hand weapon DPS", y = "Damage per second")
+  labs(x = "Main-hand weapon DPS", y = "Damage per second", colour = NULL), legend = TRUE)
 ```
 
 From pre-BiS-like to phase 4-like gear, Forever's damage goes up by `r round(growth("Forever") * 100)`% and Classic's by `r round(growth("Classic") * 100)`%. Classic starts `r round((1 - at("Classic", "Pre-BiS") / at("Forever", "Pre-BiS")) * 100)`% behind, because a fresh level 60's small hits don't give enough rage to pay for every Bloodthirst and Whirlwind, and it closes the gap because every upgrade also pays it in rage, ending `r round((1 - at("Classic", "Phase 4") / at("Forever", "Phase 4")) * 100)`% behind with phase 4-like gear. (Before 1 October, with Forever's off hand at double rage but no crit bonus and Bloodthirst at 35%, Classic passed Forever between phases 3 and 4.)

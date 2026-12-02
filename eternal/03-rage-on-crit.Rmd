@@ -393,21 +393,19 @@ This sum leaves out Flurry, Windfury, Unbridled Wrath and Reckless Swings, which
 
 Figure \@ref(fig:crit-lines) shows the full simulation, at `r pc(0.075)` hit, across every crit level. The dashed line is the `r bt_ww_need_now` rage per second that Bloodthirst and Whirlwind use when you press them on cooldown (from the [How Damage Scales chapter](#scaling)): below it, you can't keep both on cooldown, let alone Heroic Strike.
 
-```{r crit-lines, fig.cap=paste0("Rage per second against crit, at 7.5% hit from gear, from the full fight simulation. Dark blue: today's Forever. Light blue: the same game with no crit bonus, so the gap between them is what the crit rule adds. Classic's rage depends on attack power, so it's shown at two levels. The dashed line is the ", bt_ww_need_now, " rage per second that Bloodthirst and Whirlwind use."), fig.height=4.8}
+```{r crit-lines, fig.cap=paste0("Rage per second against crit, at 7.5% hit from gear, from the full fight simulation. Dark brown: today's Forever. Light brown: the same game with no crit bonus, so the gap between them is what the crit rule adds. Classic's rage depends on attack power, so it's shown at two levels. The dashed line is the ", bt_ww_need_now, " rage per second that Bloodthirst and Whirlwind use. Hover for the exact numbers."), fig.height=4.8, out.width="100%"}
 d <- bind_rows(
   crit_all %>% filter(model %in% c("Forever", "Forever, no crit bonus"), ap == 2000),
   crit_all %>% filter(model == "Classic", ap %in% c(1250, 2000)) %>% mutate(model = paste0("Classic (", ap, " AP)"))
 ) %>% filter(abs(hit - 0.075) < 1e-9)
-ends <- d %>% filter(crit == max(crit))
-ggplot(d, aes(crit, rps, colour = model)) +
+d <- d %>% mutate(text = sprintf("%s<br>%s crit, 7.5%% hit: <b>%.2f</b> rage per second", model, pc(crit), rps))
+book_plotly(ggplot(d, aes(crit, rps, colour = model)) +
   geom_hline(yintercept = bt_ww_need_now, linetype = "dashed", colour = "grey30") +
   annotate("text", x = 0.45, y = bt_ww_need_now, label = "Bloodthirst + Whirlwind", hjust = 1, vjust = 1.6, size = 3.2, colour = "grey30") +
-  geom_line(linewidth = 1.2) + geom_point(size = 1.6) +
-  ggrepel::geom_text_repel(data = ends, aes(label = model), hjust = 0, nudge_x = 0.01, direction = "y", size = 3.3,
-                           segment.colour = "grey70", min.segment.length = 0, xlim = c(0.455, NA), show.legend = FALSE) +
-  scale_colour_manual(values = crit_cols, guide = "none") +
-  scale_x_continuous(labels = pc, breaks = seq(0.15, 0.45, 0.05), limits = c(0.15, 0.58), expand = expansion(mult = c(0.02, 0))) +
-  labs(x = "Crit (character sheet)", y = "Rage per second")
+  geom_line(linewidth = 1.2) + geom_point(aes(text = text), size = 1.6) +
+  scale_colour_manual(values = crit_cols) +
+  scale_x_continuous(labels = pc, breaks = seq(0.15, 0.45, 0.05)) +
+  labs(x = "Crit (character sheet)", y = "Rage per second", colour = NULL), legend = TRUE)
 ```
 
 ```{r}

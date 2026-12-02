@@ -5,14 +5,14 @@
 # (rsconnect::connectCloudUser()).
 #
 # The website is GitHub Pages, served from docs/ on master (marrowwow.com): this script copies the book into
-# ../docs/eternal/. Commit and push docs/ to publish it.
+# ../docs/compendium/ (marrowwow.com/compendium/). Commit and push docs/ to publish it.
 
 # Start from an empty _book/ so nothing from an older build (or the old gitbook layout) is published
 unlink("_book", recursive = TRUE)
 bookdown::render_book("index.Rmd", "bookdown::bs4_book")   # layout and theme: _output.yml and theme/
 
-# Website: replace docs/eternal/ with the fresh build
-site <- "../docs/eternal"
+# Website: replace docs/compendium/ with the fresh build
+site <- "../docs/compendium"
 unlink(site, recursive = TRUE)
 dir.create(site, recursive = TRUE)
 files <- list.files("_book", all.files = TRUE, no.. = TRUE)

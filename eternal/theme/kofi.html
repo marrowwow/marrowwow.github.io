@@ -4,6 +4,15 @@
 document.addEventListener("DOMContentLoaded", function () {
   var url = "https://ko-fi.com/K2K82BNAQK";
 
+  // 0. Back to the site's home page, above the book's title
+  var title = document.querySelector(".sidebar-book > .d-flex, .sidebar-book h1");
+  if (title) {
+    var home = document.createElement("a");
+    home.className = "site-home"; home.href = "/";
+    home.innerHTML = "&larr; marrowwow.com";
+    title.insertAdjacentElement("beforebegin", home);
+  }
+
   // 1. Left sidebar, under the table of contents
   var toc = document.querySelector(".sidebar-book nav, .book-toc");
   if (toc) {

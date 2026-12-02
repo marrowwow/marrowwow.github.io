@@ -2,11 +2,146 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Marrow's Compendium of Dragonslaying</title>
-<meta http-equiv="refresh" content="0; url=eternal/">
-<link rel="canonical" href="https://marrowwow.com/eternal/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marrow · Fury warrior theorycraft for WoW: Forever</title>
+<meta name="description" content="Marrow's Compendium of Dragonslaying: Fury warrior guides for World of Warcraft: Forever, built on combat logs and simulations.">
+<link rel="canonical" href="https://marrowwow.com/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Same tokens as the book's theme (eternal/theme/marrow.css) */
+  :root {
+    --ink: #1a1f36; --text: #425466; --muted: #697386; --line: #e3e8ee; --wash: #f6f9fc;
+    --tan: #c69b6d; --brown: #8f5a2a; --rage: #d1312a;
+    --grad: linear-gradient(90deg, #c69b6d 0%, #b0602f 45%, #d1312a 100%);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: Inter, system-ui, sans-serif; color: var(--text); background: #fff; line-height: 1.6;
+         -webkit-font-smoothing: antialiased; }
+  body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 5px; background: var(--grad); z-index: 10; }
+  a { color: var(--brown); text-decoration: none; }
+  a:hover { color: var(--rage); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  header { padding: 28px 0 0; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; }
+  .brand { font-weight: 700; color: var(--ink); letter-spacing: -0.01em; font-size: 1.1rem; }
+  nav a { margin-left: 22px; color: var(--text); font-weight: 500; font-size: .95rem; }
+  nav a:hover { color: var(--ink); }
+
+  .hero { padding: 88px 0 72px; position: relative; overflow: hidden; }
+  .hero::after { content: ""; position: absolute; right: -180px; top: -120px; width: 620px; height: 620px; border-radius: 50%;
+                 background: radial-gradient(circle at 30% 30%, rgba(198,155,109,.35), rgba(209,49,42,.12) 55%, transparent 70%);
+                 z-index: -1; }
+  .eyebrow { font-size: .8rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--brown); }
+  h1 { font-size: clamp(2.4rem, 5vw, 3.6rem); line-height: 1.08; letter-spacing: -0.03em; color: var(--ink); margin: 14px 0 18px;
+       max-width: 760px; font-weight: 700; }
+  h1 .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { font-size: 1.2rem; max-width: 620px; margin: 0 0 32px; }
+  .cta { display: flex; gap: 14px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: .45rem; padding: .7rem 1.3rem; border-radius: 999px; font-weight: 600;
+         font-size: .98rem; transition: background .15s, transform .15s, box-shadow .15s; }
+  .btn-primary { background: var(--brown); color: #fff; box-shadow: 0 6px 14px -6px rgba(143,90,42,.6); }
+  .btn-primary:hover { background: var(--rage); color: #fff; transform: translateY(-1px); }
+  .btn-ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .btn-ghost:hover { color: var(--ink); border-color: var(--tan); transform: translateY(-1px); }
+
+  section.cards { padding: 24px 0 72px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; }
+  .card { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 26px;
+          color: var(--text); box-shadow: 0 13px 27px -18px rgba(50,50,93,.25); transition: transform .15s, box-shadow .15s;
+          position: relative; overflow: hidden; }
+  a.card:hover { color: var(--text); transform: translateY(-3px); box-shadow: 0 20px 36px -18px rgba(50,50,93,.35); }
+  .card .tag { font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .card h2 { font-size: 1.3rem; color: var(--ink); letter-spacing: -0.02em; margin: 8px 0 10px; }
+  .card p { margin: 0 0 18px; flex: 1; }
+  .card .go { font-weight: 600; color: var(--brown); }
+  a.card:hover .go { color: var(--rage); }
+  .card.feature::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--grad); }
+  .card.soon { background: var(--wash); box-shadow: none; }
+  .card.soon .go { color: var(--muted); }
+
+  .bug { background: var(--wash); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 22px 0;
+         text-align: center; }
+  .bug p { margin: 0; }
+  @media (max-width: 720px) { nav a { margin-left: 14px; } }
+
+  footer { padding: 32px 0 48px; font-size: .9rem; color: var(--muted); }
+  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  footer a { color: var(--muted); margin-left: 18px; }
+  footer a:hover { color: var(--ink); }
+</style>
 </head>
 <body>
-<p>Redirecting to <a href="eternal/">Marrow's Eternal Compendium of Dragonslaying</a>. The Classic guide is at <a href="classic/">classic/</a>.</p>
+<header>
+  <div class="wrap">
+    <a class="brand" href="/">Marrow</a>
+    <nav>
+      <a href="/compendium/">Compendium</a>
+      <a href="#explainers">Explainers</a>
+      <a href="https://github.com/marrowwow/marrowwow.github.io" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="eyebrow">World of Warcraft: Forever · Fury Warrior</div>
+      <h1>Fury warrior theorycraft, <span class="grad">built on logs and simulations.</span></h1>
+      <p class="lede">Marrow's Eternal Compendium of Dragonslaying explains how rage, crit, Flurry and stat weights really
+        work in Forever, measured from combat logs and simulated in wowsims.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="/compendium/">Read the Compendium &rarr;</a>
+        <a class="btn btn-ghost" href="https://ko-fi.com/K2K82BNAQK" target="_blank" rel="noopener"><span aria-hidden="true">&#9749;</span> Support me on Ko-fi</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="cards" id="explainers">
+    <div class="wrap grid">
+      <a class="card feature" href="/compendium/">
+        <span class="tag">The book · WoW: Forever</span>
+        <h2>The Eternal Compendium</h2>
+        <p>Rage generation, how damage scales with gear, rage on crit, Flurry, abilities, stat weights and the rotation,
+          each chapter with its own changelog.</p>
+        <span class="go">Start reading &rarr;</span>
+      </a>
+      <div class="card soon">
+        <span class="tag">Explainers · coming soon</span>
+        <h2>Animated explainers</h2>
+        <p>The animations from the videos, one page each, starting with the attack table: how every swing lands on one
+          bar of miss, dodge, glance, crit and hit.</p>
+        <span class="go">Coming soon</span>
+      </div>
+      <a class="card" href="/classic/">
+        <span class="tag">Archive · WoW Classic</span>
+        <h2>The Classic Compendium</h2>
+        <p>The original Marrow's Compendium of Dragonslaying for WoW Classic, kept as it was.</p>
+        <span class="go">Open the archive &rarr;</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="bug">
+    <div class="wrap">
+      <p>Found a bug or a number that looks wrong? <a href="https://github.com/marrowwow/marrowwow.github.io/issues" target="_blank" rel="noopener">Open an issue on GitHub</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Marrow Bloodrage · Alliance · NA · PvP</span>
+    <span>
+      <a href="/compendium/">Compendium</a>
+      <a href="/classic/">Classic</a>
+      <a href="https://github.com/marrowwow/marrowwow.github.io" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://ko-fi.com/K2K82BNAQK" target="_blank" rel="noopener">Ko-fi</a>
+    </span>
+  </div>
+</footer>
 </body>
 </html>

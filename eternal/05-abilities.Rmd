@@ -107,7 +107,7 @@ set.seed(2)
 ww_oct_dpr <- mean(cast_damage(p_oct, "Whirlwind", gear$dps[gear$phase == "Phase 2"], 20000) / p_oct$ww_cost)
 ```
 
-```{r fig.cap="Average damage per rage of one cast with phase 2-like gear, from 20,000 simulated casts of each ability, going from Classic (grey) to Forever (blue). Bloodthirst gets a little better and Whirlwind more than twice as good, so they swap places.", fig.height=2.8}
+```{r fig.cap="Average damage per rage of one cast with phase 2-like gear, from 20,000 simulated casts of each ability, going from Classic (grey) to Forever (brown). Bloodthirst gets a little better and Whirlwind more than twice as good, so they swap places.", fig.height=2.8}
 cast_means <- casts %>% group_by(game, ability) %>% summarise(mean = mean(dpr), .groups = "drop")
 ggplot2::ggplot(cast_means, aes(mean, ability)) +   # values on the x axis, so it starts at 0 instead
   geom_segment(data = pivot_wider(cast_means, names_from = game, values_from = mean),
@@ -293,7 +293,7 @@ bt_raw_dpr <- function(game, ap) { p <- profile(game); (p$bt_ap * ap + p$bt_flat
 bt_2000 <- c(Classic = bt_raw_dpr("Classic", 2000), Forever = bt_raw_dpr("Forever", 2000))
 ```
 
-```{r fig.cap="Execute's damage per rage against the rage spent on it, with and without Improved Execute (purple), and Bloodthirst's at 2000 attack power in each game (flat lines). Both are before armor and crits, which affect the two abilities the same way. Wherever a purple line is above a flat line, an Execute does more damage per rage than Bloodthirst.", fig.height=3.8}
+```{r fig.cap="Execute's damage per rage against the rage spent on it, with and without Improved Execute (slate), and Bloodthirst's at 2000 attack power in each game (flat lines). Both are before armor and crits, which affect the two abilities the same way. Wherever a slate line is above a flat line, an Execute does more damage per rage than Bloodthirst.", fig.height=3.8}
 ggplot(exec_curve, aes(rage, dpr)) +
   geom_hline(data = tibble(game = names(bt_2000), bt = bt_2000), aes(yintercept = bt, colour = game), linewidth = 0.9) +
   geom_line(aes(linetype = talent), colour = "#5b6b8c", linewidth = 1) +
@@ -604,7 +604,7 @@ The boss dodges our warrior about `r f0(op_dodges)` times in a 3-minute fight, a
 
 Overpower's tooltip makes it look like the best deal in the game: `r f0(op_cast[["damage"]] / op_cast[["casts"]])` damage for 5 rage. But casting it means two stance swaps, to Battle Stance and back, and each swap throws away any rage above 25. Counted with that rage, it's still the best use of rage you have, but by a much smaller margin:
 
-```{r overpower-dpr, fig.cap="Damage per rage of each ability in our warrior's rotation (pre-raid gear, raid buffs with Windfury, one boss). Grey bars are what the tooltip suggests; blue bars count what the ability really costs: for Overpower and Rend, the rage their stance swaps throw away, and for Heroic Strike, the white swing it replaces, with that swing's damage and rage.", fig.height=4, fig.width=10}
+```{r overpower-dpr, fig.cap="Damage per rage of each ability in our warrior's rotation (pre-raid gear, raid buffs with Windfury, one boss). Grey bars are what the tooltip suggests; brown bars count what the ability really costs: for Overpower and Rend, the rage their stance swaps throw away, and for Heroic Strike, the white swing it replaces, with that swing's damage and rage.", fig.height=4, fig.width=10}
 op_dpr %>% mutate(ability = fct_reorder(ability, dpr)) %>%
   ggplot(aes(ability, dpr, fill = kind)) +
   geom_col(width = 0.65) +
@@ -638,7 +638,7 @@ Going from 25 to 30 rage, the extra Overpowers get `r f0(op_lim$step_dpr[op_lim$
 
 Expertise removes dodges, 1% for every `r f0(attr(op_ex, "rating_per_pct"))` expertise rating, and at `r pc(ex_cap)` the boss can't dodge at all. That's good for your damage: fewer attacks wasted. But every dodge it removes is also an Overpower you don't get.
 
-```{r overpower-expertise, fig.cap="How much more damage our warrior does with expertise than with none, with Overpower weaving (blue) and without (grey). With the weave, expertise adds less than half as much: every dodge it removes is also an Overpower lost. At 6.5% the boss never dodges.", fig.height=4, fig.width=10}
+```{r overpower-expertise, fig.cap="How much more damage our warrior does with expertise than with none, with Overpower weaving (brown) and without (grey). With the weave, expertise adds less than half as much: every dodge it removes is also an Overpower lost. At 6.5% the boss never dodges.", fig.height=4, fig.width=10}
 ex_w %>% select(-gain) %>% mutate(across(c(weave, none), ~ .x / .x[near(expertise, 0)] - 1)) %>%
   pivot_longer(c(weave, none), names_to = "rotation", values_to = "gain") %>%
   mutate(rotation = recode(rotation, weave = "With Overpower weaving", none = "Without")) %>%
