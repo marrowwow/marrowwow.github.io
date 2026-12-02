@@ -1,0 +1,39 @@
+<!-- Click a chart to see it full size: an overlay with the image as large as the window allows. Click anywhere or
+     press Escape to close. Plain script, no third-party code.
+     Every static chart: captioned figures, and any plot knitr writes without a caption (figure-html/). Not the
+     interactive ones (the plotly charts, the slider widgets in Flurry): they aren't images, and they need the
+     mouse for hover and sliders. -->
+<style>
+main .figure img, main figure img, main img[src*="figure-html/"] { cursor: zoom-in; }
+.zoom-overlay {
+  position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center;
+  background: rgba(26, 31, 54, .82); cursor: zoom-out; padding: 2vh 2vw;
+}
+.zoom-overlay img {
+  max-width: 96vw; max-height: 94vh; width: auto; height: auto;
+  background: #fff; border-radius: 10px; box-shadow: 0 20px 50px rgba(0, 0, 0, .45);
+}
+.zoom-overlay .zoom-hint {
+  position: absolute; top: 12px; right: 18px; color: #fff; font-size: .85rem; opacity: .8;
+}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  function close(ov) { ov.remove(); document.removeEventListener("keydown", ov._esc); }
+  document.addEventListener("click", function (e) {
+    var img = e.target.closest("main .figure img, main figure img, main img[src*='figure-html/']");
+    if (!img || e.target.closest(".zoom-overlay")) return;
+    var ov = document.createElement("div");
+    ov.className = "zoom-overlay"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", img.alt || "Chart");
+    var big = document.createElement("img");
+    big.src = img.currentSrc || img.src; big.alt = img.alt || "";
+    var hint = document.createElement("span");
+    hint.className = "zoom-hint"; hint.textContent = "Click or press Esc to close";
+    ov.appendChild(big); ov.appendChild(hint);
+    ov.addEventListener("click", function () { close(ov); });
+    ov._esc = function (k) { if (k.key === "Escape") close(ov); };
+    document.addEventListener("keydown", ov._esc);
+    document.body.appendChild(ov);
+  });
+});
+</script>

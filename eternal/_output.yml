@@ -1,7 +1,7 @@
 bookdown::bs4_book:
   css: theme/marrow.css
   includes:
-    in_header: theme/kofi.html
+    in_header: [theme/kofi.html, theme/zoom.html]
   theme:
     primary: "#8f5a2a"
     secondary: "#d1312a"
