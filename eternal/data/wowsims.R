@@ -7,18 +7,20 @@
 #   book_wowsims(phase, ...)    the book's warrior as a wowsims setup: its weapons, attack power, crit and hit, talents
 #                               and rotation (see "The book's warrior" below)
 #   wowsims_run(p)              runs a setup and returns tidy results
-#   cached_wowsims(name, p)     the same, saved in data/sim_cache/wowsims/ and re-run when the input or wowsims changes
+#   cached_wowsims(name, p)     the same, saved in data/sim_cache/wowsims/ and re-run when the input changes or a
+#                               wowsims update changes it (data/wowsims_cache.R)
 #   wowsims_sheet(p)            the character sheet wowsims computes for a setup (attack power, crit, hit, ...)
 #   wowsims_stamp(res)          "Simmed with wowsims forever @abc1234, 2026-11-18" for the text
 #   raid_wowsims_many(jobs)     the raid warrior (real pre-raid gear, raid buffs, the gear sim's rotation and boss), cached
-#                               apart from the book's warrior and keyed on the exact commit (see "The raid warrior" below)
+#                               apart from the book's warrior (see "The raid warrior" below)
 #
 # How a run works: the setup becomes a SIML file, `wowsimcli siml parse -json` turns it into the player's settings, and
 # R wraps those in a RaidSimRequest (as the CLI itself does for a SIML file) with three things SIML can't say: the
 # book's weapons as custom items (any DPS and speed, no stats), a fixed random seed, and, on request, the combat log
 # of the first iteration. Each result carries the wowsims commit that produced it (`res$version`). A cached result is
-# keyed on the request and the basis commit: the last wowsims commit that changed the book's results (see
-# wowsims_basis() below), so a wowsims commit that changes nothing the book uses keeps every cache.
+# keyed on what was asked, not on the wowsims commit, and is used while data/sim_cache/wowsims/validated.tsv says it's
+# valid for the locked commit; a wowsims update keeps every cache its change provably can't reach, and probes the
+# rest (data/wowsims_cache.R).
 # See SIMS.md for how the book's sims run and how to refresh them.
 
 # The wowsims clone and the shared tools (statsheet) sit next to this repo, under one parent folder
@@ -39,20 +41,9 @@ json_obj <- function(x = list()) if (length(x)) x else structure(list(), names =
 
 source("data/wowsims_version.R")   # data/wowsims.lock, wowsims_ensure(), wowsims_build() and wowsims_update()
 
-# After wowsims_ensure() has read the lock: check the locked commit against the basis (below).
-wowsims_after_ensure <- function(v) .wowsims$basis <- wowsims_check_basis(v)
-# When wowsims_update(apply = TRUE) moves the lock: the next render checks the new commit against the basis with the
-# canaries. force = TRUE makes the new commit the basis, so every cache re-runs.
-wowsims_revalidate <- function(plan, force = FALSE) {
-  if (force) unlink("data/sim_cache/wowsims/basis.rds")
-  message("The next render checks @", plan$to$short, " against the basis with the canaries",
-          if (force) " (forced: it becomes the basis, and every wowsims sim re-runs)")
-  invisible(NULL)
-}
-
-# Parallel workers: load this file and use the same version and binaries as this session, without re-checking.
-wowsims_cluster_init <- function(cl) {
-  v <- wowsims_ensure(); bin_dir <- .wowsims$bin_dir
+# Parallel workers: load this file and use the same wowsims build as this session (or the one given), without
+# re-checking.
+wowsims_cluster_init <- function(cl, v = wowsims_ensure(), bin_dir = .wowsims$bin_dir) {
   init <- function(wd, v, bin_dir) {
     setwd(wd); source("data/wowsims.R"); .wowsims$version <- v; .wowsims$bin_dir <- bin_dir; NULL
   }
@@ -61,108 +52,7 @@ wowsims_cluster_init <- function(cl) {
   invisible(NULL)
 }
 
-# ---- Which commit the caches are keyed on ----------------------------------------------------------------------------
-# wowsims commits many times a day, and most commits change nothing the book's warrior does. So the caches aren't keyed
-# on the commit wowsims is at, but on a basis commit: the last commit that changed the book's results. When wowsims
-# moves, wowsims_check_basis() runs the canaries (a small set of sims that cover every part of wowsims the book uses,
-# each with a fixed seed) and compares them with the basis commit's. If every number is identical, the new commit is
-# recorded as giving the same results, and every cache stays valid. If any number differs, the new commit becomes the
-# basis, and every cache re-runs as it's needed. Each result still carries the commit that produced it ($version).
-# The record is data/sim_cache/wowsims/basis.rds. options(wowsims.strict = TRUE) keys the caches on the exact commit.
-wowsims_basis <- function() {
-  v <- wowsims_ensure()
-  # A session that loaded an older copy of this file has a version but no basis yet
-  if (is.null(.wowsims$basis)) .wowsims$basis <- wowsims_check_basis(v)
-  if (isTRUE(getOption("wowsims.strict"))) .wowsims$version$commit else .wowsims$basis
-}
-
-# The canaries: one run of each kind the book makes (the warrior at phase 2-like gear; Windfury; the execute phase
-# without Improved Execute; no Reckless Swings; white swings only without Flurry; Whirlwind first; low hit with haste,
-# expertise and weapon skill), a few logged fights (what wowsims_fights() reads from the logs), and the character sheet
-# (what book_bonus_stats() and the Stat Weights chapter measure). Everything here must be identical across two commits
-# for them to share a cache, so add a canary whenever the book starts using a new part of wowsims.
-wowsims_canaries <- function() {
-  p2 <- function(p = list()) book_wowsims(58, 1300, 0.28, 0.07, p)
-  setups <- list(
-    plain    = p2(),
-    windfury = p2(list(raid_buffs = "windfury_totem")),
-    execute  = p2(list(execute = 0.2, talents = book_talents(11, 0))),
-    no_rs    = p2(list(talents = book_talents(10, 0))),
-    white    = p2(list(apl = "data/wowsims/white_only.apl.siml", talents = book_talents(17, 0))),
-    ww_first = p2(list(apl = "data/wowsims/book_ww_first.apl.siml")),
-    low_hit  = book_wowsims(42, 1000, 0.20, 0, list(weapon_skill = 5,
-                                                     bonus_stats = c(haste_rating = 100, expertise_rating = 50))))
-  runs <- lapply(setups, function(p) {
-    r <- wowsims_run(utils::modifyList(p, list(iterations = 2000, seed = 11)))
-    # wowsims lists actions and rage sources in no fixed order, so sort them before comparing
-    tidy <- function(df) { df <- df[order(df$id, df$tag), ]; rownames(df) <- NULL; df }
-    r$actions <- tidy(r$actions); r$rage <- tidy(r$rage)
-    r[c("dps", "iterations", "per_second", "actions", "rage")]
-  })
-  fights <- lapply(setups[c("plain", "execute")], function(p) {
-    req <- wowsims_request(p); dur <- utils::modifyList(wowsims_defaults, p)$duration
-    do.call(rbind, lapply(1:3, function(i) {
-      req$simOptions <- list(iterations = 1, randomSeed = 500 + i, debugFirstIteration = TRUE)
-      fight_summary(wowsims_exec(req, dur, log = TRUE), dur)
-    }))
-  })
-  sheet <- lapply(list(base = numeric(0), str = c(strength = 100), agi = c(agility = 100), crit = c(crit_rating = 140),
-                       hit = c(hit_rating = 100), haste = c(haste_rating = 100), exp = c(expertise_rating = 100)),
-                  function(b) {
-                    p <- p2()
-                    for (n in names(b)) p$bonus_stats[[n]] <- (if (n %in% names(p$bonus_stats)) p$bonus_stats[[n]] else 0) + b[[n]]
-                    wowsims_sheet(p)
-                  })
-  list(runs = runs, fights = fights, sheet = sheet)
-}
-
-# Canaries as they're compared: a field wowsims adds to its character sheet at 0 (StatHP5 in 297848d) changes
-# nothing the book uses, so the sheet's zeros are left out.
-canaries_compared <- function(x) {
-  x$sheet <- lapply(x$sheet, function(sh) { u <- unlist(sh); u[u != 0] })
-  x
-}
-
-wowsims_check_basis <- function(v) {
-  f <- "data/sim_cache/wowsims/basis.rds"
-  rec <- if (file.exists(f)) readRDS(f)
-  canaries_code <- rlang::hash(deparse(wowsims_canaries))
-  same <- function(rec) identical(rec$canaries_code, canaries_code)
-  known <- !is.null(rec) && v$commit %in% c(rec$basis$commit, rec$same_as$commit)
-  if (known && same(rec)) return(rec$basis$commit)
-  if (known) {   # a canary was added or changed: refresh the reference at a commit already known to match the basis
-    message("wowsims_check_basis: the canaries changed; refreshing them @", v$short, ", which matches the basis @", rec$basis$short)
-    rec$canaries <- wowsims_canaries(); rec$canaries_code <- canaries_code
-    saveRDS(rec, f)
-    return(rec$basis$commit)
-  }
-  if (isTRUE(getOption("wowsims.cached_only")) && !is.null(rec)) {
-    message("wowsims @", v$short, " isn't checked against the basis yet; a preview keeps the basis @", rec$basis$short)
-    return(rec$basis$commit)
-  }
-  message("wowsims_check_basis: running the canaries @", v$short)
-  now <- wowsims_canaries()
-  if (!is.null(rec) && same(rec) && identical(canaries_compared(now), canaries_compared(rec$canaries))) {
-    message("wowsims_check_basis: @", v$short, " gives the same results as the basis @", rec$basis$short,
-            "; the caches stay valid")
-    rec$same_as <- rbind(rec$same_as, data.frame(commit = v$commit, short = v$short, date = v$date,
-                                                 checked = format(Sys.time(), "%Y-%m-%d %H:%M")))
-    saveRDS(rec, f)
-    return(rec$basis$commit)
-  }
-  if (!is.null(rec) && same(rec)) {
-    diff <- names(Filter(isFALSE, Map(identical, canaries_compared(now), canaries_compared(rec$canaries))))
-    message("wowsims_check_basis: @", v$short, " changes the book's results (", paste(diff, collapse = ", "),
-            ") against @", rec$basis$short, "; it becomes the basis, and every cache re-runs as needed")
-  } else if (!is.null(rec)) {
-    message("wowsims_check_basis: the canaries changed and @", v$short, " is new, so there's nothing to compare with; ",
-            "it becomes the basis")
-  }
-  rec <- list(basis = v, canaries = now, canaries_code = canaries_code,
-              same_as = data.frame(commit = character(0), short = character(0), date = character(0), checked = character(0)))
-  saveRDS(rec, f)
-  v$commit
-}
+source("data/wowsims_cache.R")   # the cache ledger, the probes and wowsims_revalidate()
 
 # ---- Setups ----------------------------------------------------------------------------------------------------------
 
@@ -343,21 +233,28 @@ wowsims_log_events <- function(log) {
 
 # Fight by fight: every setup in `setups` (a named list) over `n` one-iteration fights, fight i with seed
 # seed0 + i in every setup, so the setups are paired. Runs on `workers` R processes, and caches the result in
-# data/sim_cache/wowsims/name.rds keyed on the requests and the wowsims commit. Returns one row per setup and fight
-# (fight_summary's columns), plus the wowsims version as an attribute.
-wowsims_fights <- function(name, setups, n, seed0 = 1000, log = TRUE,
+# data/sim_cache/wowsims/name.rds (see data/wowsims_cache.R; probe = FALSE opts out of the probe on a wowsims update).
+# Returns one row per setup and fight (fight_summary's columns), plus the wowsims version as an attribute.
+wowsims_fights <- function(name, setups, n, seed0 = 1000, log = TRUE, probe = TRUE,
                            workers = max(1, min(12, parallel::detectCores() - 2))) {
   v <- wowsims_ensure()
-  reqs <- lapply(setups, wowsims_request)
-  durs <- vapply(setups, function(p) utils::modifyList(wowsims_defaults, p)$duration, 0)
-  key <- rlang::hash(list(reqs, n, seed0, log, wowsims_basis(), body(fight_summary), body(wowsims_log_events)))
-  dir <- "data/sim_cache/wowsims"; dir.create(dir, recursive = TRUE, showWarnings = FALSE)
-  path <- file.path(dir, paste0(name, ".rds"))
-  if (file.exists(path)) {
-    saved <- readRDS(path)
-    if (identical(saved$key, key)) return(saved$value)
+  full <- lapply(setups, function(p) utils::modifyList(wowsims_defaults, p))
+  durs <- vapply(full, `[[`, 0, "duration")
+  code <- lapply(list(fight_summary, wowsims_log_events, wowsims_exec, wowsims_request, wowsims_settings, wowsims_siml,
+                      book_weapon), deparse)
+  # The rotation's lines, not its path, so the cache survives moving the repo
+  key <- rlang::hash(list(setups = lapply(full, function(p) p[names(p) != "apl"]),
+                          apl = lapply(full, function(p) readLines(p$apl)), n = n, seed0 = seed0, log = log, code = code))
+  cache <- paste0(name, ".rds")
+  probe_of <- function(value) if (probe) {
+    k <- min(n, ws_probe_fights)
+    ws_probe_spec(full, "book", unlist(lapply(names(full), function(s) lapply(seq_len(k), function(i)
+      ws_probe_job(s, seed0 + i, 1, log, ref = ws_norm_fight(value[value$setup == s & value$fight == i, ])))), recursive = FALSE))
   }
+  saved <- ws_cache_read(cache, key)
+  if (!is.null(saved)) return(saved$value)
   message("Running wowsims fight by fight: ", name, " @", v$short, " (", length(setups), " setups x ", n, " fights)")
+  reqs <- lapply(setups, wowsims_request)
   jobs <- expand.grid(fight = seq_len(n), setup = names(setups), stringsAsFactors = FALSE)
   cl <- parallel::makeCluster(workers); on.exit(parallel::stopCluster(cl))
   wowsims_cluster_init(cl)
@@ -370,8 +267,7 @@ wowsims_fights <- function(name, setups, n, seed0 = 1000, log = TRUE,
   })
   value <- tibble::as_tibble(do.call(rbind, rows))
   attr(value, "version") <- v
-  saveRDS(list(key = key, value = value), path)
-  value
+  ws_cache_write(cache, key, value, probe_of(value))
 }
 
 # Names for the warrior actions the book uses (spell ids from the wowsims result; other ids are kept as they are).
@@ -456,45 +352,47 @@ book_bonus_stats <- function(p, ap, crit, hit) {
 # ---- Caching ---------------------------------------------------------------------------------------------------------
 
 # cached_wowsims("name", setup) runs wowsims_run() and saves the result in data/sim_cache/wowsims/name.rds. It re-runs
-# when the request (setup, rotation file, weapons, seed) or the wowsims commit changes.
-cached_wowsims <- function(name, p = list()) {
+# when the request (setup, rotation, weapons, seed) changes, or when a wowsims update changes its probe (see
+# data/wowsims_cache.R; probe = FALSE opts out of the probe).
+cached_wowsims <- function(name, p = list(), probe = TRUE) {
   v <- wowsims_ensure()
   full <- utils::modifyList(wowsims_defaults, p)
   # The SIML names the rotation file by its absolute path; leave it out, so the cache survives moving the repo (the
   # rotation itself is in the key through its lines).
   siml_key <- sub("use \"[^\"]*\"", "use", wowsims_siml(full))
-  key <- rlang::hash(list(setup = full, siml = siml_key, apl = readLines(full$apl), commit = wowsims_basis()))
-  dir <- "data/sim_cache/wowsims"; dir.create(dir, recursive = TRUE, showWarnings = FALSE)
-  path <- file.path(dir, paste0(name, ".rds"))
-  if (file.exists(path)) {
-    saved <- readRDS(path)
-    if (identical(saved$key, key)) return(saved$value)
-  }
+  key <- rlang::hash(list(setup = full[names(full) != "apl"], siml = siml_key, apl = readLines(full$apl),
+                          code = deparse(wowsims_exec)))
+  cache <- paste0(name, ".rds")
+  spec <- if (probe) ws_probe_run_spec(full, "book")
+  saved <- ws_cache_read(cache, key)
+  if (!is.null(saved)) return(saved$value)
   message("Running wowsims: ", name, " @", v$short)
-  value <- wowsims_run(p)
-  saveRDS(list(key = key, value = value), path)
-  value
+  ws_cache_write(cache, key, wowsims_run(p), spec)
 }
 
 # Many runs of the book's warrior at once, on `workers` R processes. `jobs` is a named list (the names are the cache
 # names); each job is a list of arguments to book_wowsims() (dps, ap, crit, hit, p) plus `iterations` and `seed`.
-# Each result is cached in data/sim_cache/wowsims/jobs/name.rds, keyed on the job's arguments, the wowsims commit, the
-# rotation, the defaults and the code that builds the warrior. So a cached job comes back without building its setup,
-# which needs a few character-sheet calls. Returns the results in the order of `jobs`.
-cached_wowsims_many <- function(jobs, workers = max(1, min(12, parallel::detectCores() - 2))) {
+# Each result is cached in data/sim_cache/wowsims/jobs/name.rds, keyed on the job's arguments, the rotation, the
+# defaults and the code that builds the warrior. So a cached job comes back without building its setup, which needs a
+# few character-sheet calls. probe = FALSE opts out of the probe on a wowsims update. Returns the results in the order
+# of `jobs`.
+cached_wowsims_many <- function(jobs, probe = TRUE, workers = max(1, min(12, parallel::detectCores() - 2))) {
   v <- wowsims_ensure()
-  dir <- "data/sim_cache/wowsims/jobs"; dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   code <- lapply(list(book_wowsims, book_bonus_stats, book_weapon, wowsims_settings, wowsims_request, wowsims_siml), deparse)
-  basis <- wowsims_basis()
-  keys <- lapply(jobs, function(j) rlang::hash(list(j, basis, readLines(j$p$apl %||% wowsims_defaults$apl),
+  # Numbers are keyed to 12 significant digits: callers reach the same job by different arithmetic (0.07 - 0.01 and
+  # 0.06), and the bits that differ never reach wowsims (the SIML rounds bonus stats to 0.01).
+  keys <- lapply(jobs, function(j) rlang::hash(list(rapply(j, function(x) signif(x, 12), classes = "numeric", how = "replace"),
+                                                     readLines(j$p$apl %||% wowsims_defaults$apl),
                                                      wowsims_defaults[setdiff(names(wowsims_defaults), "apl")], code)))
-  path <- file.path(dir, paste0(names(jobs), ".rds"))
-  hit <- mapply(function(f, k) file.exists(f) && identical(readRDS(f)$key, k), path, keys)
-  run <- function(j, key, f) {
+  cache <- file.path("jobs", paste0(names(jobs), ".rds"))
+  probe_of <- function(value) if (probe) ws_probe_run_spec(value$setup, "book")
+  saved <- unname(Map(ws_cache_read, cache, keys))
+  hit <- !vapply(saved, is.null, TRUE)
+  run <- function(j, key, f, probe) {
     p <- book_wowsims(j$dps, j$ap, j$crit, j$hit, j$p %||% list())
     value <- wowsims_run(utils::modifyList(p, list(iterations = j$iterations, seed = j$seed)))
     value$log <- NULL
-    saveRDS(list(key = key, value = value), f)
+    ws_cache_save(f, key, value, if (probe) ws_probe_run_spec(value$setup, "book"))
     NULL
   }
   environment(run) <- environment(book_wowsims)   # don't ship this function's frame (and the cluster) to the workers
@@ -502,18 +400,19 @@ cached_wowsims_many <- function(jobs, workers = max(1, min(12, parallel::detectC
   # A preview render (options(wowsims.cached_only = TRUE)) runs nothing: jobs not cached yet come back as NULL.
   if (isTRUE(getOption("wowsims.cached_only"))) {
     if (length(todo)) message(length(todo), " wowsims jobs not cached yet; left out of this preview")
-    return(stats::setNames(lapply(seq_along(path), function(i) if (hit[[i]]) readRDS(path[[i]])$value), names(jobs)))
+    return(stats::setNames(lapply(saved, function(s) s$value), names(jobs)))
   }
   if (length(todo)) {
     message("Running ", length(todo), " wowsims jobs @", v$short)
     if (length(todo) > 4 && workers > 1) {
       cl <- parallel::makeCluster(min(workers, length(todo))); on.exit(parallel::stopCluster(cl))
       wowsims_cluster_init(cl)
-      parallel::clusterExport(cl, "run", envir = environment())
-      parallel::clusterMap(cl, run, jobs[todo], keys[todo], path[todo], .scheduling = "dynamic")
-    } else Map(run, jobs[todo], keys[todo], path[todo])
+      parallel::clusterMap(cl, run, jobs[todo], keys[todo], cache[todo], MoreArgs = list(probe = probe), .scheduling = "dynamic")
+    } else Map(run, jobs[todo], keys[todo], cache[todo], MoreArgs = list(probe = probe))
+    ws_stamp(cache[todo], unlist(keys[todo]), v$commit, "ran")
+    saved[todo] <- lapply(cache[todo], function(f) readRDS(file.path(ws_dir, f)))
   }
-  stats::setNames(lapply(path, function(f) readRDS(f)$value), names(jobs))
+  stats::setNames(lapply(saved, function(s) s$value), names(jobs))
 }
 
 # "Simmed with wowsims forever @abc1234, 2026-11-18", from one result or a list of them (they should share a commit;
@@ -536,9 +435,8 @@ wowsims_stamp <- function(res) {
 # with the wowsims site's Pre-BiS enchants), the gear sim's buffs, debuffs and consumables (Windfury Totem included)
 # and the gear sim's rotation and boss (auction-watch/gear-sim: sim_swaps.py and fury.apl.siml).
 #
-# Its runs are cached apart from the book's warrior, in data/sim_cache/wowsims/raid/, keyed on the request and the
-# exact wowsims commit rather than the basis: they take minutes, not an hour, so they simply re-run when wowsims moves,
-# and a change that only touches the raid setup never invalidates the book's warrior.
+# Its runs are cached apart from the book's warrior, in data/sim_cache/wowsims/raid/, so a change that only touches the
+# raid setup never invalidates the book's warrior. Like every cache, a wowsims update probes them (data/wowsims_cache.R).
 
 raid_gear <- c(
   head = "lionheart_helm + arcanum_of_rapidity", neck = "mark_of_fordring + necklace_strength",
@@ -603,37 +501,43 @@ raid_sources <- function(res) {
 
 # Many raid runs at once, on `workers` R processes. `jobs` is a named list of setups (fields of raid_defaults); the
 # names are the cache names. Each result is wowsims_exec()'s, plus its sources (raid_sources) and the wowsims version.
-# Cached in data/sim_cache/wowsims/raid/name.rds, keyed on the request and the exact wowsims commit. A preview render
+# Cached in data/sim_cache/wowsims/raid/name.rds, keyed on the setup and the rotation's lines (see
+# data/wowsims_cache.R; probe = FALSE opts out of the probe on a wowsims update). A preview render
 # (options(wowsims.cached_only = TRUE)) runs nothing: jobs not cached yet come back as NULL.
-raid_wowsims_many <- function(jobs, workers = max(1, min(12, parallel::detectCores() - 2))) {
+raid_wowsims_many <- function(jobs, probe = TRUE, workers = max(1, min(12, parallel::detectCores() - 2))) {
   v <- wowsims_ensure()
-  dir <- "data/sim_cache/wowsims/raid"; dir.create(dir, recursive = TRUE, showWarnings = FALSE)
-  reqs <- lapply(jobs, raid_request)
-  durs <- vapply(jobs, function(p) utils::modifyList(raid_defaults, p)$duration, 0)
-  keys <- lapply(reqs, function(r) rlang::hash(list(r, v$commit, deparse(wowsims_exec), deparse(raid_sources))))
-  path <- file.path(dir, paste0(names(jobs), ".rds"))
-  hit <- mapply(function(f, k) file.exists(f) && identical(readRDS(f)$key, k), path, keys)
+  full <- lapply(jobs, function(p) utils::modifyList(raid_defaults, p))
+  durs <- vapply(full, `[[`, 0, "duration")
+  code <- lapply(list(raid_request, wowsims_siml, wowsims_exec, raid_sources), deparse)
+  keys <- lapply(full, function(p) rlang::hash(list(p[names(p) != "apl"], readLines(p$apl), code)))
+  cache <- file.path("raid", paste0(names(jobs), ".rds"))
+  spec <- function(p) if (probe) ws_probe_run_spec(p, "raid")
+  saved <- unname(Map(ws_cache_read, cache, keys))
+  hit <- !vapply(saved, is.null, TRUE)
   todo <- which(!hit)
   if (length(todo) && isTRUE(getOption("wowsims.cached_only"))) {
     message(length(todo), " raid wowsims jobs not cached yet; left out of this preview")
   } else if (length(todo)) {
     message("Running ", length(todo), " raid wowsims jobs @", v$short)
-    run <- function(req, dur, key, f, v) {
+    reqs <- lapply(jobs[todo], raid_request)
+    run <- function(req, dur, key, f, v, spec) {
       value <- wowsims_exec(req, dur)
       value$sources <- raid_sources(value); value$version <- v
-      saveRDS(list(key = key, value = value), f)
+      ws_cache_save(f, key, value, spec, version = v)
       NULL
     }
     environment(run) <- environment(raid_sources)   # don't ship this function's frame (and the cluster) to the workers
+    specs <- lapply(full[todo], spec)
     if (length(todo) > 1 && workers > 1) {
       cl <- parallel::makeCluster(min(workers, length(todo))); on.exit(parallel::stopCluster(cl))
       wowsims_cluster_init(cl)
-      parallel::clusterMap(cl, run, reqs[todo], durs[todo], keys[todo], path[todo], MoreArgs = list(v = v),
+      parallel::clusterMap(cl, run, reqs, durs[todo], keys[todo], cache[todo], specs, MoreArgs = list(v = v),
                            .scheduling = "dynamic")
-    } else Map(run, reqs[todo], durs[todo], keys[todo], path[todo], MoreArgs = list(v = v))
-    hit[todo] <- TRUE
+    } else Map(run, reqs, durs[todo], keys[todo], cache[todo], specs, MoreArgs = list(v = v))
+    ws_stamp(cache[todo], unlist(keys[todo]), v$commit, "ran")
+    saved[todo] <- lapply(cache[todo], function(f) readRDS(file.path(ws_dir, f)))
   }
-  stats::setNames(lapply(seq_along(path), function(i) if (hit[[i]]) readRDS(path[[i]])$value), names(jobs))
+  stats::setNames(lapply(saved, function(s) s$value), names(jobs))
 }
 
 # The raid warrior's character sheet as wowsims computes it (the statsheet helper), to describe the gear in numbers.

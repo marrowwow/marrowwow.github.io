@@ -113,8 +113,6 @@ wowsims_ensure <- function() {
   if (!identical(v$commit, lock$commit)) stop("the build in ", dir, " is from ", v$short, ", not the locked ", lock$short, call. = FALSE)
   .wowsims$bin_dir <- dir
   .wowsims$version <- v[c("commit", "short", "date", "subject")]
-  wowsims_after_ensure(.wowsims$version)
-  .wowsims$version
 }
 
 # ---- Updating ----------------------------------------------------------------------------------------------------------
@@ -158,7 +156,11 @@ wowsims_update <- function(to = "origin/master", apply = FALSE, force = FALSE, f
   files <- wowsims_git("diff", "--name-only", lock$commit, new$commit)
   area <- wowsims_area(files)
   reach <- files[area %in% wowsims_reachable_areas]
-  touching <- if (length(reach)) wowsims_git("log", "--no-merges", "--format=%h%x20%s", range, "--", reach) else character(0)
+  # The commits that touch any of them (one log with each commit's files, rather than every path on the command line)
+  log <- wowsims_git("log", "--no-merges", "--name-only", "--format=@@%h%x20%s", range)
+  head_of <- cumsum(startsWith(log, "@@"))
+  hits <- tapply(log, head_of, function(x) any(x[-1] %in% reach))
+  touching <- sub("^@@", "", log[startsWith(log, "@@")][as.logical(hits)])
   message(sprintf("wowsims %s..%s (%s -> %s): %d commits, %d of them touch what the book's sims can reach",
                   lock$short, new$short, lock$date, new$date, length(commits), length(touching)))
   if (length(files)) {
@@ -176,7 +178,7 @@ wowsims_update <- function(to = "origin/master", apply = FALSE, force = FALSE, f
   wowsims_build(new$commit)
   report <- wowsims_revalidate(plan, force = force)
   wowsims_write_lock(new)
-  .wowsims$version <- NULL   # the next wowsims_ensure() picks up the new lock
+  .wowsims$version <- NULL; .wowsims$bin_dir <- NULL   # the next wowsims_ensure() picks up the new lock
   message("Locked wowsims at ", new$short, " (", new$date, "): ", new$subject)
   invisible(c(plan, list(report = report)))
 }
