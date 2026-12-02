@@ -1,0 +1,6 @@
+# The wowsims commit the book is simmed with. Move it with wowsims_update(apply = TRUE) (data/wowsims_version.R),
+# not by hand: the update also re-validates the caches in data/sim_cache/wowsims/.
+commit: e89b707cb2822299e07051c842b55b49d1d71f90
+short: e89b707
+date: 2026-12-01
+subject: Merge pull request #1329 from wowsims/mage/arcFire_Rotation_FBLFix
