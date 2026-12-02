@@ -54,11 +54,16 @@ All paths below are relative to `eternal/data/`. Python is at `C:/Users/pedro/Ap
 
    **Bugs.** If a measurement contradicts what the tooltip says, with a p-value well below 0.05 over a decent number of events, add it to `eternal/02-known-bugs.Rmd`. Add a row to the `bugs` table (next free BUG-n ID, build, first-seen date, status "Open"), and give it a section with the tooltip value, what the logs show, how sure we are, what it costs and which logs it was seen in. Use the tooltip values in the proposals and the simulator, not the bugged ones. If a new build's logs match the tooltip for a known bug, set its status to "Fixed in <build>" instead of deleting it.
 
-7. **Rebuild the book.** From `eternal/`, run:
+7. **Rebuild the book.** From `eternal/`, preview the Rage chapter first, then render and publish the whole book:
 
    ```bash
-   PATH="$PATH:/c/Users/pedro/AppData/Local/Pandoc" "/c/Program Files/R/R-4.4.1/bin/Rscript.exe" -e '.libPaths(c(Sys.getenv("R_LIBS_USER"), .libPaths())); bookdown::render_book("index.Rmd", "bookdown::gitbook", quiet = TRUE)'
+   PATH="$PATH:/c/Users/pedro/AppData/Local/Pandoc" "/c/Program Files/R/R-4.4.1/bin/Rscript.exe" data/preview_chapter.R 01
+   PATH="$PATH:/c/Users/pedro/AppData/Local/Pandoc" "/c/Program Files/R/R-4.4.1/bin/Rscript.exe" deploy.R
    ```
+
+   `deploy.R` copies the book into `docs/compendium/`; commit and push `docs/` to publish it at marrowwow.com.
+
+   **If the render stops on a sim** ("not cached: simulation '...'. The book's sims run in a cloud session"), new logs changed that sim's inputs (`forever_draws` is in their `deps`). Don't re-sim on this PC, and don't set `options(sims.local = TRUE)` unless the user asks. Sims run in a cloud session (`eternal/cloud/README.md`, `CLAUDE.md`): ask the user before committing and pushing the new logs and derived data, then start a cloud session (`start_session`, `target: "cloud"`) that follows "Steps for the cloud session". When the user says it's done, take `eternal/data/sim_cache` from its branch ("Back at home") and render again. Finish steps 1–6 first so the cloud run has the final inputs.
 
    The chapter reads `data/derived/*.csv` and `metadata.yaml`, so new logs appear in its tables and plots without code changes. Update the prose when the numbers or conclusions moved. Look at the rendered plots, not only the build status.
 
@@ -95,4 +100,4 @@ The Flurry chapter (`eternal/04-flurry.Rmd`) is a model built on Classic assumpt
 
 ## Saved simulations
 
-Every simulation in the book goes through `cached_sim()` (`eternal/data/sim_cache.R`), which saves its result to `eternal/data/sim_cache/`. A render reuses the saved result unless the simulation code (`fight_sim.R`, `flurry.R`), the code inside `cached_sim()`, or its `deps` changed. New simulations should use it too, set their own seed, and list every input in `deps`. New logs change `forever_draws`, which is in `deps`, so the simulations that use the logs re-run on their own. Commit the updated `.rds` files along with the change.
+Every simulation in the book goes through `cached_sim()` (`eternal/data/sim_cache.R`), which saves its result to `eternal/data/sim_cache/`. A render reuses the saved result unless the simulation code (`fight_sim.R`, `flurry.R`), the code inside `cached_sim()`, or its `deps` changed. New simulations should use it too, set their own seed, and list every input in `deps`. New logs change `forever_draws`, which is in `deps`, so the simulations that use the logs need to run again. They run in a cloud session, not on this PC: on Windows `cached_sim()` stops on a miss (see step 7). The cloud session commits the updated `.rds` files.
