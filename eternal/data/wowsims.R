@@ -349,6 +349,26 @@ book_bonus_stats <- function(p, ap, crit, hit) {
   b
 }
 
+# Setups built with book_wowsims() cost two wowsims calls each (the sheet calibration above), even when their sims are
+# cached. wowsims_setups_memo("name", inputs, build) keeps the list build() returns in data/sim_cache/setups/name.rds,
+# keyed on `inputs`, build's code, the locked wowsims commit and the code that calibrates, so a chapter with hundreds of
+# setups (Rage on Crit's grid) loads them at once. The folder is local to each machine (not in git); after a wowsims
+# update or a change to that code the setups are built again.
+wowsims_setups_memo <- function(name, inputs, build) {
+  code <- lapply(list(build, book_wowsims, book_bonus_stats, book_weapon, wowsims_settings, wowsims_siml, wowsims_sheet,
+                      sheet_numbers), deparse)
+  key <- rlang::hash(list(inputs, wowsims_ensure()$commit, code, wowsims_defaults))
+  path <- file.path("data/sim_cache/setups", paste0(name, ".rds"))
+  if (file.exists(path)) {
+    saved <- readRDS(path)
+    if (identical(saved$key, key)) return(saved$value)
+  }
+  value <- build()
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  saveRDS(list(key = key, value = value), path)
+  value
+}
+
 # ---- Caching ---------------------------------------------------------------------------------------------------------
 
 # cached_wowsims("name", setup) runs wowsims_run() and saves the result in data/sim_cache/wowsims/name.rds. It re-runs

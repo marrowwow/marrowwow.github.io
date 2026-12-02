@@ -42,3 +42,8 @@ eternal/data/*.log.err
 !docs/**/*.css
 !docs/**/*.txt
 !docs/**/*.yml
+
+# The Eternal book's calibrated wowsims setups, local to each machine (wowsims_setups_memo in eternal/data/wowsims.R)
+eternal/data/sim_cache/setups/
+# Single-chapter previews (eternal/data/preview_chapter.R)
+eternal/_preview/
