@@ -1,12 +1,15 @@
 # How the book's sims run
 
+**Where sims run:** in a Claude Code cloud session, not on the home PC. On Windows a render stops on any sim that isn't
+cached (`data/sims_guard.R`). The procedure, both sides: `cloud/README.md`.
+
 The book uses two simulators.
 
 1. **wowsims** ([github.com/wowsims/forever](https://github.com/wowsims/forever)) is the community simulator. The
    book treats it as the source of truth for how today's game works. Where the book's text or its own model
    disagrees with wowsims, the book changes. A local clone lives next to this repo, at
-   `C:\Users\pedro\wow\wowsims-forever` (or wherever `WOWSIMS_REPO` points). The update script and the `statsheet`
-   helper are shared with the gear sim, in `C:\Users\pedro\wow\wow-sim-tools` (or `WOW_SIM_TOOLS`).
+   `C:\Users\pedro\wow\wowsims-forever` (or wherever `WOWSIMS_REPO` points). The `statsheet` helper is kept in
+   `data/wowsims/statsheet/` (a copy of the one in `C:\Users\pedro\wow\wow-sim-tools`), so a cloud session has it.
 2. **Our simulator** (`data/fight_sim.R`, `data/flurry.R`) is a simplified model. It runs what wowsims can't:
    Classic, the older Forever builds, the readings of a tooltip that turned out not to be the rule, and the
    rage-block formula. Its Forever rules follow wowsims (see the header of `fight_sim.R`). The text labels its
