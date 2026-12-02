@@ -1,0 +1,176 @@
+# Consumables {#consumables}
+
+```{r setup-consumables, include=FALSE}
+# Every number in this chapter is from wowsims, through data/consumables.R: the raid warrior (data/wowsims.R, "The raid
+# warrior") with no consumables, with one, and with a full kit with one slot taken out or swapped. Every run plays the
+# same fights (one fixed seed), so a difference between two runs is the consumable's effect, not luck.
+source("data/book_setup.R")
+source("data/consumables.R")
+f2 <- function(x) sprintf("%.2f", x); f1 <- function(x) sprintf("%.1f", x); f0 <- function(x) sprintf("%.0f", x)
+pc  <- function(x) paste0(round(x * 100, 1), "%")
+
+consumables_changelog <- tribble(
+  ~version, ~date,        ~change,
+  "0.2.0",  "2026-12-02", "Numbers in percent (alone over no consumables, in the kit against the kit), with damage per second in brackets. Dropped the sources section.",
+  "0.1.0",  "2026-12-01", "First draft: what each consumable adds on its own and in a full kit, and what stacks, simmed in wowsims with pre-raid gear and raid buffs."
+)
+
+cons_all   <- consumables_results()
+cons       <- cons_all$results
+cons_stamp <- wowsims_stamp(cons_all)
+
+crow  <- function(kind, name) { r <- cons[cons$kind == kind & cons$name == name, ]; stopifnot(nrow(r) == 1); r }
+cd    <- function(kind, name) crow(kind, name)$dps
+c_none <- cd("none", "No consumables")
+c_kit  <- cd("kit", "Full kit")
+c_err  <- crow("kit", "Full kit")$error_of_mean
+single <- function(name) cd("single", name) - c_none            # DPS a consumable adds on its own
+in_kit <- function(name) cd("kit", name) - c_kit                # DPS a swap into the kit adds (or loses)
+slot_worth <- function(slot) c_kit - cd("kit", paste("without", slot))   # DPS a kit slot is worth next to the rest
+stack <- function(name) cd("stack", name) - c_none
+# The same as a share of the damage: alone and stacks over no consumables, swaps against the kit, a kit slot against the
+# kit without it. Text and tables lead with the percent and give the damage per second in brackets.
+single_p <- function(name) single(name) / c_none
+in_kit_p <- function(name) in_kit(name) / c_kit
+slot_p   <- function(slot) c_kit / cd("kit", paste("without", slot)) - 1
+stack_p  <- function(name) stack(name) / c_none
+pp  <- function(x) sprintf("%+.1f%%", 100 * x)
+ppd <- function(pct, dps) sprintf("%s (%+.1f DPS)", pp(pct), dps)    # "+3.6% (+34.0 DPS)", for the text
+ppt <- function(pct, dps) sprintf("%s (%+.1f)", pp(pct), dps)        # the same, shorter, for tables
+neg <- function(pct, dps) sprintf("%.1f%% (%.1f DPS)", -100 * pct, -dps)   # a loss, without the minus sign
+```
+
+*Version `r consumables_changelog$version[1]` (`r consumables_changelog$date[1]`). See the [changelog](#consumables-changelog).*
+
+Elixirs, food, weapon stones and potions are the cheapest damage you can buy. This chapter asks how much each one adds, which ones work together, and which ones quietly waste each other.
+
+## Our warrior {#consumables-warrior}
+
+This chapter uses the same warrior as the [Rotation chapter](#rotation): the book's level 60 human, Forever 17/34/0, in pre-raid best-in-slot gear, with a raid's buffs (Windfury Totem included) and the gear sim's rotation, against one level 63 boss for about 3 minutes.
+
+With no consumables at all, it does `r f1(c_none)` damage per second. **The full kit below adds `r pp(c_kit / c_none - 1)`** (`r f1(c_kit)` damage per second, `r f1(c_kit - c_none)` more).
+
+Each consumable is simmed two ways:
+
+- **Alone:** our warrior with no consumables, plus this one, against no consumables. That's what it's worth if it's the only thing you use.
+- **In the kit:** the full kit with one slot taken out or swapped, against the full kit. That's what it's worth next to everything else. It's usually less than alone, because two consumables that give the same thing don't both count.
+
+Every run fights the same `r format(raid_defaults$iterations, big.mark = ",")` fights with the same luck, so a difference between two runs is the consumable, not the dice. Each result is good to about ± `r sprintf("%.2f%%", 100 * c_err / c_kit)` (± `r f2(c_err)` damage per second).
+
+*`r cons_stamp`.*
+
+## What stacks {#consumables-stacking}
+
+These are wowsims' rules for Forever:
+
+1. **Each slot holds one.** One food buff, one flask, one weapon stone or oil on each weapon.
+2. **All potions share one cooldown** of 2 minutes. You get one potion every 2 minutes, whichever potion it is.
+3. **Elixirs and scrolls count each stat once.** Only your biggest Strength from elixirs and scrolls counts, only your biggest Agility, only your biggest attack power. The +2% crit elixirs (Mongoose, Grizzly, Owl and the others) count once too.
+4. **Food, flasks, potions and weapon stones are outside rule 3.** A Strength food adds to a Strength elixir.
+
+Rule 3 is the one that catches people out. Some pairs that look like they stack, and what they really add:
+
+```{r consumables-stack}
+tibble(
+  Pair = c("Elixir of the Mongoose + Elixir of Greater Agility", "Elixir of Greater Strength + Scroll of Strength IV",
+           "Elixir of Ferocity + Elixir of Greater Strength", "Elixir of the Mongoose + Elixir of the Grizzly",
+           "Winterfall Firewater + Distilled Firewater"),
+  `Both together` = (function(n) ppt(sapply(n, stack_p), sapply(n, stack)))(c("Mongoose + Greater Agility",
+                      "Greater Strength + Scroll of Strength IV", "Ferocity + Greater Strength (one group)",
+                      "Mongoose + Grizzly (one group)", "Winterfall + Distilled Firewater (one group)")),
+  `First one alone` = (function(n) ppt(sapply(n, single_p), sapply(n, single)))(c("Elixir of the Mongoose",
+                        "Elixir of Greater Strength", "Elixir of Ferocity", "Elixir of the Mongoose", "Winterfall Firewater")),
+  Why = c("one Agility from elixirs: Mongoose's 25", "one Strength: the elixir's 25 beats the scroll's 17",
+          "one Strength elixir", "one +2% crit elixir", "one attack power elixir")) %>%
+  knitr::kable(caption = "More damage than no consumables, with the damage per second in brackets. In each pair the second one adds nothing.")
+```
+
+**Elixir of Ferocity is the trap.** It gives 18 Strength and 18 Agility, and alone it's worth `r ppd(single_p("Elixir of Ferocity"), single("Elixir of Ferocity"))`, more than Greater Strength's `r ppd(single_p("Elixir of Greater Strength"), single("Elixir of Greater Strength"))`. But next to Mongoose its Agility doesn't count, which leaves 18 Strength against Greater Strength's 25. In the kit, Ferocity in place of Greater Strength costs `r neg(in_kit_p("Elixir of Ferocity"), in_kit("Elixir of Ferocity"))`.
+
+**Scrolls add nothing to a full kit.** Scroll of Strength IV and Scroll of Agility IV give 17, and the kit's elixirs already give 25 of each. Both scrolls on top of the kit add `r pp(in_kit_p("Full kit + both scrolls"))`.
+
+## The kit {#consumables-kit}
+
+The best kit wowsims found (without a flask, see [below](#consumables-flasks)):
+
+```{r consumables-kit}
+kit_tbl <- tibble(
+  Slot = c("Crit elixir", "Strength elixir", "Attack power elixir", "Food", "Potion", "Weapon stones"),
+  Pick = c("Elixir of the Mongoose (25 Agility, +2% crit)", "Elixir of Greater Strength (25 Strength)",
+           "Winterfall Firewater (35 attack power)", "Smoked Desert Dumplings (20 Strength)",
+           "Mighty Rage Potion", "Dense Weightstone (main hand), Dense Sharpening Stone (off hand)"),
+  alone = c(single("Elixir of the Mongoose"), single("Elixir of Greater Strength"), single("Winterfall Firewater"),
+            single("Smoked Desert Dumplings"), single("Mighty Rage Potion"), single("Dense weightstone + sharpening stone")),
+  kit = sapply(c("crit", "strength", "ap", "food", "potion", "imbues"), slot_worth),
+  kit_p = sapply(c("crit", "strength", "ap", "food", "potion", "imbues"), slot_p)) %>%
+  mutate(alone_p = alone / c_none)
+kit_tbl %>% transmute(Slot, Pick, Alone = ppt(alone_p, alone), `In the kit` = ppt(kit_p, kit)) %>%
+  knitr::kable(caption = "What each slot of the kit adds, with the damage per second in brackets: alone (over no consumables), and in the kit (the kit against the kit without it).")
+```
+
+Every slot is worth about the same share of your damage in the kit as alone. The kit's picks don't overlap, so rule 3 takes nothing away. In damage per second, each slot is worth a little more in the kit, because attack power and crit multiply each other: the more you have of one, the more each point of the other is worth. As a share, that's balanced by the kit's bigger total.
+
+The **crit elixir is the biggest single slot:** `r ppd(slot_p("crit"), slot_worth("crit"))` in the kit. Then comes the potion, at `r ppd(slot_p("potion"), slot_worth("potion"))`. Crit gives Flurry and rage as well as bigger hits (see the [Flurry chapter](#flurry)).
+
+```{r consumables-kit-plot, fig.cap="What each slot of the kit adds, in percent, with the damage per second in brackets: alone, and next to the rest of the kit.", fig.height=3.8, fig.width=10}
+bind_rows(transmute(kit_tbl, Slot, how = "Alone", pct = alone_p, dps = alone),
+          transmute(kit_tbl, Slot, how = "In the kit", pct = kit_p, dps = kit)) %>%
+  mutate(Slot = fct_reorder(Slot, pct, .fun = max)) %>%
+  ggplot(aes(Slot, pct, fill = how)) + geom_col(position = position_dodge(width = 0.75), width = 0.7) +
+  geom_text(aes(label = sprintf("+%.1f%% (+%.0f)", 100 * pct, dps)), position = position_dodge(width = 0.75),
+            hjust = -0.1, size = 3.1) +
+  scale_fill_manual(values = c(Alone = "#c69b6d", `In the kit` = "#8f5a2a"), name = NULL) +
+  scale_y_continuous(labels = scales::label_percent(accuracy = 1), expand = expansion(mult = c(0, 0.2))) +
+  coord_flip() + labs(x = NULL, y = "More damage (DPS in brackets)")
+```
+
+## Each slot {#consumables-slots}
+
+The table below has every consumable we simmed, by slot. **In the kit** is the kit with this one in its slot, against the kit as above: 0% means it ties the kit's pick, and a negative number is what you lose by using it instead.
+
+```{r consumables-all}
+cons %>% filter(kind == "single") %>%
+  mutate(in_kit = vapply(name, in_kit, 0)) %>%
+  transmute(Slot = group, Consumable = name, Alone = ppt(pct_over_none, over_none), `In the kit` = ppt(in_kit / c_kit, in_kit)) %>%
+  knitr::kable(caption = "Every consumable simmed, with the damage per second in brackets: alone (over no consumables), and in the kit (against the kit). The kit has no slot for Agility elixirs, scrolls or flasks, so those are added on top of it: 0% means they add nothing.")
+```
+
+**Crit elixirs.** Mongoose and Grizzly are both +2% crit with 25 of a stat: Agility for Mongoose, Strength for Grizzly. Alone, Grizzly is a little better: `r ppd(single_p("Elixir of the Grizzly"), single("Elixir of the Grizzly"))`, against `r ppd(single_p("Elixir of the Mongoose"), single("Elixir of the Mongoose"))` for Mongoose. In the kit, Grizzly's Strength overlaps Greater Strength's, so it drops to the value of Owl and loses `r neg(in_kit_p("Elixir of the Grizzly"), in_kit("Elixir of the Grizzly"))`. **Grizzly with Greater Agility is just as good** as Mongoose with Greater Strength (`r pp(in_kit_p("Grizzly + Greater Agility kit"))`): the same stats, swapped around. Buy whichever pair is cheaper.
+
+**Strength and Agility elixirs.** Greater Strength in the kit. Brute Force and Ferocity both end up as 18 Strength next to Mongoose, and lose `r neg(in_kit_p("Elixir of Ferocity"), in_kit("Elixir of Ferocity"))` in the kit. Elixir of Cunning is Greater Agility with Intellect you can't use.
+
+**Attack power.** Winterfall Firewater and Distilled Firewater are the same 35 attack power. Use one.
+
+**Food.** The 20 Strength foods (Smoked Desert Dumplings, Bear Bruscitti, Steaming Stag Steak) are all the same and the best. The 20 Agility foods lose `r neg(in_kit_p("Flank au Poivre"), in_kit("Flank au Poivre"))`, the 40 attack power fish `r neg(in_kit_p("Mightfish Steak"), in_kit("Mightfish Steak"))`, Grilled Squid's 1% crit `r neg(in_kit_p("Grilled Squid"), in_kit("Grilled Squid"))`. Dragonbreath Chili is worth a little alone, `r ppd(single_p("Dragonbreath Chili"), single("Dragonbreath Chili"))`, but it takes the place of a well-fed buff, so it loses `r neg(in_kit_p("Dragonbreath Chili"), in_kit("Dragonbreath Chili"))` in the kit.
+
+**Weapon stones.** Dense stones on both weapons: a weightstone on a mace, a sharpening stone on a sword, axe or dagger. Solid stones lose `r neg(in_kit_p("Solid weightstone + sharpening stone"), in_kit("Solid weightstone + sharpening stone"))`. Frost Oil and Shadow Oil are worse than either.
+
+**Potions.** Mighty Rage Potion, by far. Every other potion uses the same 2-minute cooldown, so it's in place of Mighty Rage, not on top of it. Great Rage Potion loses `r neg(in_kit_p("Great Rage Potion"), in_kit("Great Rage Potion"))`, Major Frenzy Potion (80 attack power for 30 seconds) `r neg(in_kit_p("Major Frenzy Potion"), in_kit("Major Frenzy Potion"))`, and the damage potions, Dragonfire and Caustic Smog, lose more. Mighty Rage gives about as much attack power as Major Frenzy (60 Strength for 20 seconds, scaled by Blessing of Kings), plus a burst of rage. The Rotation chapter covers [when to drink it](#rotation).
+
+## Flasks {#consumables-flasks}
+
+Forever's Natural flasks give 30 Stamina everywhere, and a bonus **only in Mount Hyjal, Hyjal Summit and the Barrow Deeps**. wowsims counts every fight as one of those, so these numbers hold there and nowhere else. Elsewhere, a Natural flask adds no damage.
+
+```{r consumables-flasks}
+tibble(Flask = c("Flask of Natural Aggression", "Flask of Natural Precision", "Flask of Natural Accuracy", "Flask of Natural Swiftness"),
+       `Bonus in Hyjal` = c("+2% crit", "2% less chance to be dodged or parried", "+2% hit", "+2% haste")) %>%
+  mutate(Alone = ppt(vapply(Flask, single_p, 0), vapply(Flask, single, 0)),
+         `On top of the kit` = ppt(vapply(Flask, in_kit_p, 0), vapply(Flask, in_kit, 0))) %>%
+  knitr::kable(caption = "The Natural flasks in Hyjal and the Barrow Deeps, with the damage per second in brackets: alone (over no consumables), and added to the kit (against the kit).")
+```
+
+A flask isn't an elixir, so its crit adds to Mongoose's. **Flask of Natural Aggression is the best:** `r ppd(in_kit_p("Flask of Natural Aggression"), in_kit("Flask of Natural Aggression"))` on top of the kit. Precision is close behind, at `r ppd(in_kit_p("Flask of Natural Precision"), in_kit("Flask of Natural Precision"))`.
+
+## Conclusion {#consumables-conclusion}
+
+1. **The full kit adds `r ppd(c_kit / c_none - 1, c_kit - c_none)`** to your damage: Mongoose, Greater Strength, Winterfall Firewater, a 20 Strength food, Mighty Rage Potion and dense stones.
+2. **Elixirs and scrolls count each stat once.** Don't pair Ferocity with Mongoose, and don't bother with scrolls on top of elixirs.
+3. **The crit elixir is the most important slot** (`r pp(slot_p("crit"))`), then Mighty Rage Potion (`r pp(slot_p("potion"))`).
+4. **In Hyjal and the Barrow Deeps, add Flask of Natural Aggression:** `r ppd(in_kit_p("Flask of Natural Aggression"), in_kit("Flask of Natural Aggression"))`.
+
+## Changelog {#consumables-changelog}
+
+```{r}
+consumables_changelog %>% rename(Version = version, Date = date, `What changed` = change) %>%
+  knitr::kable(caption = "Consumables chapter versions, newest first.")
+```
