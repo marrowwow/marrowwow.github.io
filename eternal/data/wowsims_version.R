@@ -88,10 +88,10 @@ wowsims_build <- function(commit, force = FALSE) {
                   "--go_out=./sim/core", protos), src, "protoc")
   tmp <- paste0(out, ".building"); unlink(tmp, recursive = TRUE); dir.create(tmp, recursive = TRUE)
   run("go", c("build", "--tags=with_db", "-o", shQuote(file.path(tmp, "wowsimcli.exe")), "./cmd/wowsimcli"), src, "go build")
-  # The character-sheet helper (wow-sim-tools/statsheet), built against the same commit from a copy, so the shared
+  # The character-sheet helper (data/wowsims/statsheet, a copy of wow-sim-tools/statsheet kept in this repo for the cloud), built against the same commit from a copy, so the shared
   # tools folder's go.mod isn't edited.
   sheet <- file.path(tmp, "statsheet-src"); dir.create(sheet)
-  file.copy(list.files(file.path(wowsims_tools(), "statsheet"), full.names = TRUE, pattern = "\\.(go|mod)$"), sheet)
+  file.copy(list.files(normalizePath("data/wowsims/statsheet", "/"), full.names = TRUE, pattern = "\\.(go|mod)$"), sheet)
   file.copy(file.path(src, "go.sum"), file.path(sheet, "go.sum"), overwrite = TRUE)
   run("go", c("mod", "edit", paste0("-replace=github.com/wowsims/forever=", normalizePath(src, "/"))), sheet, "go mod edit (statsheet)")
   run("go", c("build", "--tags=with_db", "-o", shQuote(file.path(tmp, "wowsimcli-statsheet.exe")), "."), sheet, "statsheet build")

@@ -39,6 +39,7 @@ wowsims_bin  <- function(name = "wowsimcli") {
 `%||%` <- function(a, b) if (is.null(a)) b else a
 json_obj <- function(x = list()) if (length(x)) x else structure(list(), names = character(0))   # {} in JSON
 
+source("data/sims_guard.R")       # sims run in the cloud, not on the home PC (cloud/README.md)
 source("data/wowsims_version.R")   # data/wowsims.lock, wowsims_ensure(), wowsims_build() and wowsims_update()
 
 # Parallel workers: load this file and use the same wowsims build as this session (or the one given), without
@@ -253,6 +254,7 @@ wowsims_fights <- function(name, setups, n, seed0 = 1000, log = TRUE, probe = TR
   }
   saved <- ws_cache_read(cache, key)
   if (!is.null(saved)) return(saved$value)
+  sims_offload_check(paste0("wowsims fights '", name, "'"))
   message("Running wowsims fight by fight: ", name, " @", v$short, " (", length(setups), " setups x ", n, " fights)")
   reqs <- lapply(setups, wowsims_request)
   jobs <- expand.grid(fight = seq_len(n), setup = names(setups), stringsAsFactors = FALSE)
@@ -386,6 +388,7 @@ cached_wowsims <- function(name, p = list(), probe = TRUE) {
   spec <- if (probe) ws_probe_run_spec(full, "book")
   saved <- ws_cache_read(cache, key)
   if (!is.null(saved)) return(saved$value)
+  sims_offload_check(paste0("wowsims '", name, "'"))
   message("Running wowsims: ", name, " @", v$short)
   ws_cache_write(cache, key, wowsims_run(p), spec)
 }
@@ -422,6 +425,7 @@ cached_wowsims_many <- function(jobs, probe = TRUE, workers = max(1, min(12, par
     if (length(todo)) message(length(todo), " wowsims jobs not cached yet; left out of this preview")
     return(stats::setNames(lapply(saved, function(s) s$value), names(jobs)))
   }
+  if (length(todo)) sims_offload_check(paste(length(todo), "wowsims jobs, e.g.", names(jobs)[todo[1]]))
   if (length(todo)) {
     message("Running ", length(todo), " wowsims jobs @", v$short)
     if (length(todo) > 4 && workers > 1) {
@@ -470,7 +474,8 @@ raid_gear <- c(
 
 raid_defaults <- list(
   spec = "dps_warrior", talents = wowsims_defaults$talents,
-  apl = wow_root("auction-watch/gear-sim/fury.apl.siml"),
+  apl = "data/wowsims/raid.apl.siml",   # a copy of the gear sim's rotation (auction-watch/gear-sim/fury.apl.siml), kept in
+                                        # this repo so a cloud session has it; refresh it on purpose (its lines are in the keys)
   settings = c("race human", "profession1 blacksmithing", "profession2 mining", "reaction_time 100ms",
                "distance_from_target 25", "default_stance berserker", "starting_rage 50", "queue_delay 250",
                "stance_snapshot, use_battle_shout"),
@@ -538,6 +543,7 @@ raid_wowsims_many <- function(jobs, probe = TRUE, workers = max(1, min(12, paral
   if (length(todo) && isTRUE(getOption("wowsims.cached_only"))) {
     message(length(todo), " raid wowsims jobs not cached yet; left out of this preview")
   } else if (length(todo)) {
+    sims_offload_check(paste(length(todo), "raid wowsims jobs, e.g.", names(jobs)[todo[1]]))
     message("Running ", length(todo), " raid wowsims jobs @", v$short)
     reqs <- lapply(jobs[todo], raid_request)
     run <- function(req, dur, key, f, v, spec) {

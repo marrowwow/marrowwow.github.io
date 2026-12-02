@@ -47,3 +47,6 @@ eternal/data/*.log.err
 eternal/data/sim_cache/setups/
 # Single-chapter previews (eternal/data/preview_chapter.R)
 eternal/_preview/
+
+# Written by eternal/cloud/setup.sh in a cloud session
+eternal/.Renviron

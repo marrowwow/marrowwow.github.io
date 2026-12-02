@@ -12,6 +12,8 @@
 # Hash the lines, not the file bytes, so a change in line endings (git on Windows) does not count as a code change
 sim_code_hash <- function() rlang::hash(lapply(c("data/fight_sim.R", "data/flurry.R"), readLines))
 
+source("data/sims_guard.R")   # sims run in the cloud, not on the home PC
+
 cached_sim <- function(name, deps, code) {
   dir.create("data/sim_cache", showWarnings = FALSE)
   path <- file.path("data/sim_cache", paste0(name, ".rds"))
@@ -20,6 +22,7 @@ cached_sim <- function(name, deps, code) {
     saved <- readRDS(path)
     if (identical(saved$key, key)) return(saved$value)
   }
+  sims_offload_check(paste0("simulation '", name, "'"))
   message("Running simulation: ", name)
   value <- code
   saveRDS(list(key = key, value = value), path)

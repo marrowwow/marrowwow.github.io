@@ -192,6 +192,7 @@ wowsims_revalidate <- function(plan, force = FALSE, workers = max(1, min(12, par
     same <- rep(TRUE, length(caches)); how <- "no reachable change"
   } else {
     how <- "probe"
+    sims_offload_check("the probes of this wowsims update (run wowsims_update(apply = TRUE) in a cloud session)")
     t0 <- Sys.time()
     calib_same <- identical(ws_with_build(A$commit, ws_calibration()), ws_with_build(B$commit, ws_calibration()))
     specs <- lapply(caches, function(c) readRDS(file.path(ws_dir, c))$probe)
