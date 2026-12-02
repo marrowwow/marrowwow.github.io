@@ -5,6 +5,7 @@
 # warrior") with each rotation choice on and off. Each test changes one line of a copy of the gear sim's rotation, and
 # every variant plays the same fights (one fixed seed), so a difference between two variants is the rule's effect,
 # not luck. These runs are cached apart from the book's warrior and re-run when wowsims moves (a few minutes).
+source("data/book_setup.R")
 source("data/rotation.R")
 f2 <- function(x) sprintf("%.2f", x); f1 <- function(x) sprintf("%.1f", x); f0 <- function(x) sprintf("%.0f", x)
 pc  <- function(x) paste0(round(x * 100, 1), "%"); pc0 <- function(x) paste0(round(x * 100), "%")

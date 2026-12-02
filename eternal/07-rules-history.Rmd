@@ -1,9 +1,11 @@
 # How the Rules Changed {#rules-history}
 
 ```{r setup-history, include=FALSE}
-# Reuses `crit_res`, `at_point`, `gear_label`, `be_crit`, `v2_gain`, `crit_cols` and `bt_ww_need(_now)` from Rage on Crit,
-# `phase_p`, `rage_models`, `gear`, `phases`, `n_fights` and `ability_sims` from the Abilities chapter, and
-# `forever_oct_talents` from data/fight_sim.R, so it has to come after Abilities in rmd_files.
+source("data/book_setup.R")
+# `crit_res`, `at_point`, `gear_label`, `be_crit`, `v2_gain`, `crit_cols` and `bt_ww_need(_now)` (Rage on Crit,
+# data/setup_crit.R), `phase_p`, `rage_models`, `n_fights` and `ability_sims_r` (Abilities, data/setup_abilities.R),
+# `gear` and `phases` (data/setup_gear.R) and `forever_oct_talents` (data/fight_sim.R)
+book_use("rage", "gear", "crit", "abilities")
 history_changelog <- tribble(
   ~version, ~date,        ~change,
   "1.1.1",  "2026-11-19", "Wording: the gear phases are modeled on what warriors wore in Classic, since Forever's gear isn't known yet, so the chapter now says phase 2-like gear (and so on) instead of phase 2. No numbers change.",

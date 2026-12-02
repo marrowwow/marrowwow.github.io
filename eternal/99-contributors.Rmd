@@ -1,6 +1,7 @@
 # Contributors {#contributors}
 
 ```{r setup-contributors, include=FALSE}
+source("data/book_setup.R")
 # Keep this the last chapter. Add a row whenever the book uses someone's logs, data or analysis.
 contributors_changelog <- tribble(
   ~version, ~date,        ~change,

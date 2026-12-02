@@ -3,7 +3,8 @@
 # Known Bugs {#known-bugs}
 
 ```{r setup-bugs, include=FALSE}
-# Reuses `procs`, `ubw`, `per_point`, `ubw_rate` and `fmt_p` from the Rage Generation chapter.
+source("data/book_setup.R")
+book_use("rage")   # `procs`, `ubw`, `per_point`, `ubw_rate` and `fmt_p` (data/setup_rage.R)
 source("data/fight_sim.R")  # for the weapon speeds and attack table used in the cost estimate
 bugs_changelog <- tribble(
   ~version, ~date,        ~change,

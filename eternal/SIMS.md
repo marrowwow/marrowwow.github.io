@@ -127,6 +127,16 @@ touch them. Read that list before you apply: if a commit changes a warrior or Fo
 - **Normal render:** run `bookdown::render_book("index.Rmd")` or `Rscript deploy.R`. The render uses the locked
   wowsims and re-runs only the sims whose inputs changed, or that the last update marked stale. A full re-run of the wowsims sims takes about an hour
   on 12 workers. The biggest part is the 441-cell crit grid in Rage on Crit.
+- **Preview one chapter:** run `Rscript data/preview_chapter.R 05b` (a chapter by the start of its file name, or any
+  part of it, such as `rotation`). It renders that chapter alone into `_preview/<chapter>/`, in a few seconds (Stat
+  Weights 21 s, Rotation 6 s, Rage on Crit 8 s), and runs no new Stat Weights or raid sims. Each chapter's setup chunk
+  sources `data/book_setup.R` and asks for the shared parts it needs (`book_use("rage", "gear")`, from
+  `data/setup_*.R`), so a chapter renders the same alone as in the whole book. Links to other chapters don't resolve
+  in a preview.
+- **Calibrated setups:** building the book's warrior calibrates its bonus stats on wowsims' character sheet, two wowsims
+  calls per setup. Rage on Crit's 441 setups are kept in `data/sim_cache/setups/` (`wowsims_setups_memo()`, local to
+  each machine and not in git), and rebuilt after a wowsims update. The first render after one takes about 3 minutes
+  longer.
 - **Stat Weights:** its runs (about 3,500 at first) take about an hour. Run `Rscript data/sw_prewarm.R` before a
   render to do them on their own.
 - **Update wowsims:** `Rscript data/wowsims_update.R`, then `--apply` (see above).

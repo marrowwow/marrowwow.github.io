@@ -5,6 +5,8 @@
 # pc and pc0 from the Rage on Crit chapter. Every DPS number here is from wowsims, through data/stat_weights.R; the
 # formula is there to explain the shapes, and the chapter checks it against wowsims. The number formatters are the
 # same as Rage on Crit's, defined again so the chapter also renders on its own (a preview).
+source("data/book_setup.R")
+book_use("rage", "gear")   # `gear`, `sim_defaults` and the damage formula (`ladder`, `ladder_dps`)
 source("data/stat_weights.R")
 f2 <- function(x) sprintf("%.2f", x); f1 <- function(x) sprintf("%.1f", x); f0 <- function(x) sprintf("%.0f", x)
 pc  <- function(x) paste0(round(x * 100, 1), "%"); pc0 <- function(x) paste0(round(x * 100), "%")
