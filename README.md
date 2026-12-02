@@ -2,7 +2,7 @@
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/K2K82BNAQK)
 
-Fury warrior guides for World of Warcraft. Read them at **https://marrowwow.com**.
+Warrior guides for World of Warcraft (Fury and Arms). Read them at **https://marrowwow.com**.
 
 - **Marrow's Eternal Compendium of Dragonslaying** (World of Warcraft: Forever, in progress): https://marrowwow.com/compendium/
 - **Marrow's Compendium of Dragonslaying** (World of Warcraft Classic, kept as is): https://marrowwow.com/classic/
