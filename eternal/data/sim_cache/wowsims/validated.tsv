@@ -4,9 +4,9 @@ cache	key	version	how
 abilities_execute.rds	c9f48c59782a	e89b707cb282	migrated
 abilities_fights.rds	100827246583	e89b707cb282	migrated
 abilities_priority.rds	741a5dbe5174	e89b707cb282	migrated
-crit_grid_now.rds	4d93935ea8bf	e89b707cb282	migrated
-flurry_check_0.05_off.rds	e5d179f86637	e89b707cb282	migrated
-flurry_check_0.05_on.rds	1dd75a844756	e89b707cb282	migrated
+crit_grid_now.rds	fe3410f070f2	e89b707cb282	ran
+flurry_check_0.05_off.rds	ae71fbffbb20	e89b707cb282	ran
+flurry_check_0.05_on.rds	b553c7ade83c	e89b707cb282	ran
 flurry_check_0.15_off.rds	d488b6b9ca8c	e89b707cb282	migrated
 flurry_check_0.15_on.rds	cc6915046876	e89b707cb282	migrated
 flurry_check_0.25_off.rds	42c6256c16e7	e89b707cb282	migrated
