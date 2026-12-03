@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<title>9 Consumables | Marrow’s Eternal Compendium of Dragonslaying</title>
+<meta name="author" content="Marrow">
+<meta name="description" content="Version 0.2.0 (2026-12-02). See the changelog. Elixirs, food, weapon stones and potions are the cheapest damage you can buy. This chapter asks how much each one adds, which ones work together, and...">
+<meta name="generator" content="bookdown 0.37 with bs4_book()">
+<meta property="og:title" content="9 Consumables | Marrow’s Eternal Compendium of Dragonslaying">
+<meta property="og:type" content="book">
+<meta property="og:description" content="Version 0.2.0 (2026-12-02). See the changelog. Elixirs, food, weapon stones and potions are the cheapest damage you can buy. This chapter asks how much each one adds, which ones work together, and...">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="9 Consumables | Marrow’s Eternal Compendium of Dragonslaying">
+<meta name="twitter:description" content="Version 0.2.0 (2026-12-02). See the changelog. Elixirs, food, weapon stones and potions are the cheapest damage you can buy. This chapter asks how much each one adds, which ones work together, and...">
+<!-- JS --><script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.6/clipboard.min.js" integrity="sha256-inc5kl9MA1hkeYUt+EC3BhlIgyp/2jDIyBLS6k3UxPI=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/6.4.6/fuse.js" integrity="sha512-zv6Ywkjyktsohkbp9bb45V6tEMoWhzFzXis+LrMehmJZZSys19Yxf1dopHx7WzIKxr5tK2dVcYmaCk2uqdjF4A==" crossorigin="anonymous"></script><script src="https://kit.fontawesome.com/6ecbd6c532.js" crossorigin="anonymous"></script><script src="libs/jquery-3.6.1/jquery-3.6.1.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<link href="libs/bootstrap-4.6.0/bootstrap.min.css" rel="stylesheet">
+<script src="libs/bootstrap-4.6.0/bootstrap.bundle.min.js"></script><link href="libs/Inter-0.4.8/font.css" rel="stylesheet">
+<link href="libs/JetBrains_Mono-0.4.8/font.css" rel="stylesheet">
+<script src="libs/bs3compat-0.6.1/transition.js"></script><script src="libs/bs3compat-0.6.1/tabs.js"></script><script src="libs/bs3compat-0.6.1/bs3compat.js"></script><link href="libs/bs4_book-1.0.0/bs4_book.css" rel="stylesheet">
+<script src="libs/bs4_book-1.0.0/bs4_book.js"></script><script src="libs/htmlwidgets-1.6.4/htmlwidgets.js"></script><script src="libs/plotly-binding-4.10.4/plotly.js"></script><script src="libs/typedarray-0.1/typedarray.min.js"></script><link href="libs/crosstalk-1.2.1/css/crosstalk.min.css" rel="stylesheet">
+<script src="libs/crosstalk-1.2.1/js/crosstalk.min.js"></script><link href="libs/plotly-htmlwidgets-css-2.11.1/plotly-htmlwidgets.css" rel="stylesheet">
+<script src="libs/plotly-main-2.11.1/plotly-latest.min.js"></script><!-- Ko-fi support link: a quiet button under the table of contents, and a short note at the end of each chapter.
+         A plain link instead of Ko-fi's widget script, so no third-party code loads and it matches the theme. --><script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var url = "https://ko-fi.com/K2K82BNAQK";
+
+      // 0. Back to the site's home page, above the book's title
+      var title = document.querySelector(".sidebar-book > .d-flex, .sidebar-book h1");
+      if (title) {
+        var home = document.createElement("a");
+        home.className = "site-home"; home.href = "/";
+        home.innerHTML = "&larr; marrowwow.com";
+        title.insertAdjacentElement("beforebegin", home);
+      }
+
+      // 1. Left sidebar, under the table of contents
+      var toc = document.querySelector(".sidebar-book nav, .book-toc");
+      if (toc) {
+        var side = document.createElement("a");
+        side.className = "kofi-side";
+        side.href = url; side.target = "_blank"; side.rel = "noopener";
+        side.innerHTML = "<span aria-hidden='true'>&#9749;</span> Support me on Ko-fi";
+        toc.insertAdjacentElement("afterend", side);
+      }
+
+      // 2. End of each chapter, just above the previous/next links (not on the 404 page)
+      var nav = document.querySelector(".chapter-nav");
+      if (nav) {
+        var note = document.createElement("div");
+        note.className = "kofi-note";
+        note.innerHTML = "<p>Found this chapter useful? The book is free, and tips keep the testing going.</p>" +
+          "<a href='" + url + "' target='_blank' rel='noopener'><span aria-hidden='true'>&#9749;</span> Support me on Ko-fi</a>";
+        nav.insertAdjacentElement("beforebegin", note);
+      }
+    });
+    </script><!-- Click a chart to see it full size: an overlay with the image as large as the window allows. Click anywhere or
+         press Escape to close. Plain script, no third-party code.
+         Every static chart: captioned figures, and any plot knitr writes without a caption (figure-html/). Not the
+         interactive ones (the plotly charts, the slider widgets in Flurry): they aren't images, and they need the
+         mouse for hover and sliders. --><style>
+    main .figure img, main figure img, main img[src*="figure-html/"] { cursor: zoom-in; }
+    .zoom-overlay {
+      position: fixed; inset: 0; z-index: 2000; display: flex; align-items: center; justify-content: center;
+      background: rgba(26, 31, 54, .82); cursor: zoom-out; padding: 2vh 2vw;
+    }
+    .zoom-overlay img {
+      max-width: 96vw; max-height: 94vh; width: auto; height: auto;
+      background: #fff; border-radius: 10px; box-shadow: 0 20px 50px rgba(0, 0, 0, .45);
+    }
+    .zoom-overlay .zoom-hint {
+      position: absolute; top: 12px; right: 18px; color: #fff; font-size: .85rem; opacity: .8;
+    }
+    </style>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+      function close(ov) { ov.remove(); document.removeEventListener("keydown", ov._esc); }
+      document.addEventListener("click", function (e) {
+        var img = e.target.closest("main .figure img, main figure img, main img[src*='figure-html/']");
+        if (!img || e.target.closest(".zoom-overlay")) return;
+        var ov = document.createElement("div");
+        ov.className = "zoom-overlay"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", img.alt || "Chart");
+        var big = document.createElement("img");
+        big.src = img.currentSrc || img.src; big.alt = img.alt || "";
+        var hint = document.createElement("span");
+        hint.className = "zoom-hint"; hint.textContent = "Click or press Esc to close";
+        ov.appendChild(big); ov.appendChild(hint);
+        ov.addEventListener("click", function () { close(ov); });
+        ov._esc = function (k) { if (k.key === "Escape") close(ov); };
+        document.addEventListener("keydown", ov._esc);
+        document.body.appendChild(ov);
+      });
+    });
+    </script><script src="https://cdnjs.cloudflare.com/ajax/libs/autocomplete.js/0.38.0/autocomplete.jquery.min.js" integrity="sha512-GU9ayf+66Xx2TmpxqJpliWbT5PiGYxpaG8rfnBEk1LL8l1KGkRShhngwdXK1UgqhAzWpZHSiYPc09/NwDQIGyg==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js" integrity="sha512-5CYOlHXGh6QpOFA/TeTylKLWfB3ftPsde7AnmhuitiTX4K5SqCLBeKro6sPS8ilsz1Q4NRx3v8Ko2IBiszzdww==" crossorigin="anonymous"></script><!-- CSS --><style type="text/css">
+    
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+  </style>
+<link rel="stylesheet" href="theme/marrow.css">
+</head>
+<body data-spy="scroll" data-target="#toc">
+
+<div class="container-fluid">
+<div class="row">
+  <header class="col-sm-12 col-lg-3 sidebar sidebar-book"><a class="sr-only sr-only-focusable" href="#content">Skip to main content</a>
+
+    <div class="d-flex align-items-start justify-content-between">
+      <h1>
+        <a href="index.html" title="">Marrow’s Eternal Compendium of Dragonslaying</a>
+      </h1>
+      <button class="btn btn-outline-primary d-lg-none ml-2 mt-1" type="button" data-toggle="collapse" data-target="#main-nav" aria-expanded="true" aria-controls="main-nav"><i class="fas fa-bars"></i><span class="sr-only">Show table of contents</span></button>
+    </div>
+
+    <div id="main-nav" class="collapse-lg">
+      <form role="search">
+        <input id="search" class="form-control" type="search" placeholder="Search" aria-label="Search">
+</form>
+
+      <nav aria-label="Table of contents"><h2>Table of contents</h2>
+        <ul class="book-toc list-unstyled">
+<li><a class="" href="index.html"><span class="header-section-number">1</span> Preamble</a></li>
+<li class="book-part">The rules</li>
+<li><a class="" href="rage.html"><span class="header-section-number">2</span> Rage Generation</a></li>
+<li class="book-part">At level 60</li>
+<li><a class="" href="scaling.html"><span class="header-section-number">3</span> How Damage Scales</a></li>
+<li><a class="" href="rage-on-crit.html"><span class="header-section-number">4</span> Rage on Crit</a></li>
+<li><a class="" href="flurry.html"><span class="header-section-number">5</span> Flurry</a></li>
+<li><a class="" href="abilities.html"><span class="header-section-number">6</span> Abilities: Classic vs Forever</a></li>
+<li><a class="" href="stat-weights.html"><span class="header-section-number">7</span> Stat Weights</a></li>
+<li><a class="" href="rotation.html"><span class="header-section-number">8</span> Rotation</a></li>
+<li><a class="active" href="consumables.html"><span class="header-section-number">9</span> Consumables</a></li>
+<li class="book-part">Reference</li>
+<li><a class="" href="known-bugs.html"><span class="header-section-number">10</span> Known Bugs</a></li>
+<li><a class="" href="rules-history.html"><span class="header-section-number">11</span> How the Rules Changed</a></li>
+<li><a class="" href="contributors.html"><span class="header-section-number">12</span> Contributors</a></li>
+</ul>
+
+        <div class="book-extra">
+          
+        </div>
+      </nav>
+</div>
+  </header><main class="col-sm-12 col-md-9 col-lg-7" id="content"><div id="consumables" class="section level1" number="9">
+<h1>
+<span class="header-section-number">9</span> Consumables<a class="anchor" aria-label="anchor" href="#consumables"><i class="fas fa-link"></i></a>
+</h1>
+<p><em>Version 0.2.0 (2026-12-02). See the <a href="consumables.html#consumables-changelog">changelog</a>.</em></p>
+<p>Elixirs, food, weapon stones and potions are the cheapest damage you can buy. This chapter asks how much each one adds, which ones work together, and which ones quietly waste each other.</p>
+<div id="consumables-warrior" class="section level2" number="9.1">
+<h2>
+<span class="header-section-number">9.1</span> Our warrior<a class="anchor" aria-label="anchor" href="#consumables-warrior"><i class="fas fa-link"></i></a>
+</h2>
+<p>This chapter uses the same warrior as the <a href="rotation.html#rotation">Rotation chapter</a>: the book’s level 60 human, Forever 17/34/0, in pre-raid best-in-slot gear, with a raid’s buffs (Windfury Totem included) and the gear sim’s rotation, against one level 63 boss for about 3 minutes.</p>
+<p>With no consumables at all, it does 825.6 damage per second. <strong>The full kit below adds +13.5%</strong> (936.8 damage per second, 111.3 more).</p>
+<p>Each consumable is simmed two ways:</p>
+<ul>
+<li>
+<strong>Alone:</strong> our warrior with no consumables, plus this one, against no consumables. That’s what it’s worth if it’s the only thing you use.</li>
+<li>
+<strong>In the kit:</strong> the full kit with one slot taken out or swapped, against the full kit. That’s what it’s worth next to everything else. It’s usually less than alone, because two consumables that give the same thing don’t both count.</li>
+</ul>
+<p>Every run fights the same 20,000 fights with the same luck, so a difference between two runs is the consumable, not the dice. Each result is good to about ± 0.04% (± 0.37 damage per second).</p>
+<p><em>Simmed with <a href="https://github.com/wowsims/forever/commit/e89b707">wowsims forever @e89b707</a>, 2026-12-01.</em></p>
+</div>
+<div id="consumables-stacking" class="section level2" number="9.2">
+<h2>
+<span class="header-section-number">9.2</span> What stacks<a class="anchor" aria-label="anchor" href="#consumables-stacking"><i class="fas fa-link"></i></a>
+</h2>
+<p>These are wowsims’ rules for Forever:</p>
+<ol style="list-style-type: decimal">
+<li>
+<strong>Each slot holds one.</strong> One food buff, one flask, one weapon stone or oil on each weapon.</li>
+<li>
+<strong>All potions share one cooldown</strong> of 2 minutes. You get one potion every 2 minutes, whichever potion it is.</li>
+<li>
+<strong>Elixirs and scrolls count each stat once.</strong> Only your biggest Strength from elixirs and scrolls counts, only your biggest Agility, only your biggest attack power. The +2% crit elixirs (Mongoose, Grizzly, Owl and the others) count once too.</li>
+<li>
+<strong>Food, flasks, potions and weapon stones are outside rule 3.</strong> A Strength food adds to a Strength elixir.</li>
+</ol>
+<p>Rule 3 is the one that catches people out. Some pairs that look like they stack, and what they really add:</p>
+<div class="inline-table"><table class="table table-sm">
+<caption>
+<span id="tab:consumables-stack">Table 9.1: </span>More damage than no consumables, with the damage per second in brackets. In each pair the second one adds nothing.</caption>
+<colgroup>
+<col width="38%">
+<col width="10%">
+<col width="12%">
+<col width="39%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Pair</th>
+<th align="left">Both together</th>
+<th align="left">First one alone</th>
+<th align="left">Why</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Elixir of the Mongoose + Elixir of Greater Agility</td>
+<td align="left">+4.1% (+34.0)</td>
+<td align="left">+4.1% (+34.0)</td>
+<td align="left">one Agility from elixirs: Mongoose’s 25</td>
+</tr>
+<tr class="even">
+<td align="left">Elixir of Greater Strength + Scroll of Strength IV</td>
+<td align="left">+2.0% (+16.6)</td>
+<td align="left">+2.0% (+16.6)</td>
+<td align="left">one Strength: the elixir’s 25 beats the scroll’s 17</td>
+</tr>
+<tr class="odd">
+<td align="left">Elixir of Ferocity + Elixir of Greater Strength</td>
+<td align="left">+2.7% (+22.4)</td>
+<td align="left">+2.7% (+22.4)</td>
+<td align="left">one Strength elixir</td>
+</tr>
+<tr class="even">
+<td align="left">Elixir of the Mongoose + Elixir of the Grizzly</td>
+<td align="left">+4.1% (+34.0)</td>
+<td align="left">+4.1% (+34.0)</td>
+<td align="left">one +2% crit elixir</td>
+</tr>
+<tr class="odd">
+<td align="left">Winterfall Firewater + Distilled Firewater</td>
+<td align="left">+1.3% (+10.4)</td>
+<td align="left">+1.3% (+10.4)</td>
+<td align="left">one attack power elixir</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Elixir of Ferocity is the trap.</strong> It gives 18 Strength and 18 Agility, and alone it’s worth +2.7% (+22.4 DPS), more than Greater Strength’s +2.0% (+16.6 DPS). But next to Mongoose its Agility doesn’t count, which leaves 18 Strength against Greater Strength’s 25. In the kit, Ferocity in place of Greater Strength costs 0.5% (5.0 DPS).</p>
+<p><strong>Scrolls add nothing to a full kit.</strong> Scroll of Strength IV and Scroll of Agility IV give 17, and the kit’s elixirs already give 25 of each. Both scrolls on top of the kit add +0.0%.</p>
+</div>
+<div id="consumables-kit" class="section level2" number="9.3">
+<h2>
+<span class="header-section-number">9.3</span> The kit<a class="anchor" aria-label="anchor" href="#consumables-kit"><i class="fas fa-link"></i></a>
+</h2>
+<p>The best kit wowsims found (without a flask, see <a href="consumables.html#consumables-flasks">below</a>):</p>
+<div class="inline-table"><table class="table table-sm">
+<caption>
+<span id="tab:consumables-kit">Table 9.2: </span>What each slot of the kit adds, with the damage per second in brackets: alone (over no consumables), and in the kit (the kit against the kit without it).</caption>
+<colgroup>
+<col width="17%">
+<col width="57%">
+<col width="12%">
+<col width="12%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Slot</th>
+<th align="left">Pick</th>
+<th align="left">Alone</th>
+<th align="left">In the kit</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Crit elixir</td>
+<td align="left">Elixir of the Mongoose (25 Agility, +2% crit)</td>
+<td align="left">+4.1% (+34.0)</td>
+<td align="left">+4.1% (+36.8)</td>
+</tr>
+<tr class="even">
+<td align="left">Strength elixir</td>
+<td align="left">Elixir of Greater Strength (25 Strength)</td>
+<td align="left">+2.0% (+16.6)</td>
+<td align="left">+1.9% (+17.3)</td>
+</tr>
+<tr class="odd">
+<td align="left">Attack power elixir</td>
+<td align="left">Winterfall Firewater (35 attack power)</td>
+<td align="left">+1.3% (+10.4)</td>
+<td align="left">+1.2% (+10.8)</td>
+</tr>
+<tr class="even">
+<td align="left">Food</td>
+<td align="left">Smoked Desert Dumplings (20 Strength)</td>
+<td align="left">+1.6% (+13.0)</td>
+<td align="left">+1.5% (+13.6)</td>
+</tr>
+<tr class="odd">
+<td align="left">Potion</td>
+<td align="left">Mighty Rage Potion</td>
+<td align="left">+2.4% (+19.7)</td>
+<td align="left">+2.3% (+20.9)</td>
+</tr>
+<tr class="even">
+<td align="left">Weapon stones</td>
+<td align="left">Dense Weightstone (main hand), Dense Sharpening Stone (off hand)</td>
+<td align="left">+1.7% (+14.3)</td>
+<td align="left">+1.6% (+15.1)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every slot is worth about the same share of your damage in the kit as alone. The kit’s picks don’t overlap, so rule 3 takes nothing away. In damage per second, each slot is worth a little more in the kit, because attack power and crit multiply each other: the more you have of one, the more each point of the other is worth. As a share, that’s balanced by the kit’s bigger total.</p>
+<p>The <strong>crit elixir is the biggest single slot:</strong> +4.1% (+36.8 DPS) in the kit. Then comes the potion, at +2.3% (+20.9 DPS). Crit gives Flurry and rage as well as bigger hits (see the <a href="flurry.html#flurry">Flurry chapter</a>).</p>
+<div class="figure">
+<span style="display:block;" id="fig:consumables-kit-plot"></span>
+<img src="marrow_eternal_compendium_files/figure-html/consumables-kit-plot-1.png" alt="What each slot of the kit adds, in percent, with the damage per second in brackets: alone, and next to the rest of the kit." width="960"><p class="caption">
+Figure 9.1: What each slot of the kit adds, in percent, with the damage per second in brackets: alone, and next to the rest of the kit.
+</p>
+</div>
+</div>
+<div id="consumables-slots" class="section level2" number="9.4">
+<h2>
+<span class="header-section-number">9.4</span> Each slot<a class="anchor" aria-label="anchor" href="#consumables-slots"><i class="fas fa-link"></i></a>
+</h2>
+<p>The table below has every consumable we simmed, by slot. <strong>In the kit</strong> is the kit with this one in its slot, against the kit as above: 0% means it ties the kit’s pick, and a negative number is what you lose by using it instead.</p>
+<div class="inline-table"><table class="table table-sm">
+<caption>
+<span id="tab:consumables-all">Table 9.3: </span>Every consumable simmed, with the damage per second in brackets: alone (over no consumables), and in the kit (against the kit). The kit has no slot for Agility elixirs, scrolls or flasks, so those are added on top of it: 0% means they add nothing.</caption>
+<colgroup>
+<col width="23%">
+<col width="43%">
+<col width="16%">
+<col width="16%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Slot</th>
+<th align="left">Consumable</th>
+<th align="left">Alone</th>
+<th align="left">In the kit</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Crit elixir</td>
+<td align="left">Elixir of the Mongoose</td>
+<td align="left">+4.1% (+34.0)</td>
+<td align="left">+0.0% (+0.0)</td>
+</tr>
+<tr class="even">
+<td align="left">Crit elixir</td>
+<td align="left">Elixir of the Grizzly</td>
+<td align="left">+4.6% (+38.2)</td>
+<td align="left">-1.6% (-14.5)</td>
+</tr>
+<tr class="odd">
+<td align="left">Crit elixir</td>
+<td align="left">Elixir of the Owl</td>
+<td align="left">+2.6% (+21.2)</td>
+<td align="left">-1.6% (-14.5)</td>
+</tr>
+<tr class="even">
+<td align="left">Strength elixir</td>
+<td align="left">Elixir of Ferocity</td>
+<td align="left">+2.7% (+22.4)</td>
+<td align="left">-0.5% (-5.0)</td>
+</tr>
+<tr class="odd">
+<td align="left">Strength elixir</td>
+<td align="left">Elixir of Greater Strength</td>
+<td align="left">+2.0% (+16.6)</td>
+<td align="left">+0.0% (+0.0)</td>
+</tr>
+<tr class="even">
+<td align="left">Strength elixir</td>
+<td align="left">Elixir of Brute Force</td>
+<td align="left">+1.4% (+11.8)</td>
+<td align="left">-0.5% (-5.0)</td>
+</tr>
+<tr class="odd">
+<td align="left">Agility elixir</td>
+<td align="left">Elixir of Greater Agility</td>
+<td align="left">+1.8% (+14.5)</td>
+<td align="left">+0.0% (+0.0)</td>
+</tr>
+<tr class="even">
+<td align="left">Agility elixir</td>
+<td align="left">Elixir of Cunning</td>
+<td align="left">+1.8% (+14.5)</td>
+<td align="left">+0.0% (+0.0)</td>
+</tr>
+<tr class="odd">
+<td align="left">Attack power elixir</td>
+<td align="left">Winterfall Firewater</td>
+<td align="left">+1.3% (+10.4)</td>
+<td align="left">+0.0% (+0.0)</td>
+</tr>
+<tr class="even">
+<td align="left">Attack power elixir</td>
+<td align="left">Distilled Firewater</td>
+<td align="left">+1.3% (+10.4)</td>
+<td align="left">+0.0% (+0.0)</td>
+</tr>
+<tr class="odd">
+<td align="left">Scroll</td>
+<td align="left">Scroll of Strength IV</td>
+<td align="left">+1.4% (+11.2)</td>
+<td align="left">+0.0% (+0.0)</td>
+</tr>
+<tr class="even">
+<td align="left">Scroll</td>
+<td align="left">Scroll of Agility IV</td>
+<td align="left">+1.2% (+9.8)</td>
+<td align="left">+0.0% (+0.0)</td>
+</tr>
+<tr class="odd">
+<td align="left">Food</td>
+<td align="left">Smoked Desert Dumplings</td>
+<td align="left">+1.6% (+13.0)</td>
+<td align="left">+0.0% (+0.0)</td>
+</tr>
+<tr class="even">
+<td align="left">Food</td>
+<td align="left">Bear Bruscitti</td>
+<td align="left">+1.6% (+13.0)</td>
+<td align="left">+0.0% (+0.0)</td>
+</tr>
+<tr class="odd">
+<td align="left">Food</td>
+<td align="left">Steaming Stag Steak</td>
+<td align="left">+1.6% (+13.0)</td>
+<td align="left">+0.0% (+0.0)</td>
+</tr>
+<tr class="even">
+<td align="left">Food</td>
+<td align="left">Flank au Poivre</td>
+<td align="left">+1.4% (+11.5)</td>
+<td align="left">-0.4% (-4.1)</td>
+</tr>
+<tr class="odd">
+<td align="left">Food</td>
+<td align="left">Swiftstrike Steak</td>
+<td align="left">+1.4% (+11.5)</td>
+<td align="left">-0.4% (-4.1)</td>
+</tr>
+<tr class="even">
+<td align="left">Food</td>
+<td align="left">Mightfish Steak</td>
+<td align="left">+1.4% (+11.8)</td>
+<td align="left">-0.1% (-1.2)</td>
+</tr>
+<tr class="odd">
+<td align="left">Food</td>
+<td align="left">Poached Sunscale Salmon</td>
+<td align="left">+1.4% (+11.8)</td>
+<td align="left">-0.1% (-1.2)</td>
+</tr>
+<tr class="even">
+<td align="left">Food</td>
+<td align="left">Grilled Squid</td>
+<td align="left">+1.3% (+10.5)</td>
+<td align="left">-0.5% (-4.9)</td>
+</tr>
+<tr class="odd">
+<td align="left">Food</td>
+<td align="left">Dragonbreath Chili</td>
+<td align="left">+0.4% (+3.3)</td>
+<td align="left">-1.2% (-10.8)</td>
+</tr>
+<tr class="even">
+<td align="left">Weapon</td>
+<td align="left">Dense weightstone + sharpening stone</td>
+<td align="left">+1.7% (+14.3)</td>
+<td align="left">+0.0% (+0.0)</td>
+</tr>
+<tr class="odd">
+<td align="left">Weapon</td>
+<td align="left">Solid weightstone + sharpening stone</td>
+<td align="left">+1.3% (+10.7)</td>
+<td align="left">-0.4% (-3.8)</td>
+</tr>
+<tr class="even">
+<td align="left">Weapon</td>
+<td align="left">Frost Oil on both</td>
+<td align="left">+1.0% (+8.0)</td>
+<td align="left">-0.8% (-7.6)</td>
+</tr>
+<tr class="odd">
+<td align="left">Weapon</td>
+<td align="left">Shadow Oil on both</td>
+<td align="left">+0.7% (+6.1)</td>
+<td align="left">-1.0% (-9.7)</td>
+</tr>
+<tr class="even">
+<td align="left">Potion</td>
+<td align="left">Mighty Rage Potion</td>
+<td align="left">+2.4% (+19.7)</td>
+<td align="left">+0.0% (+0.0)</td>
+</tr>
+<tr class="odd">
+<td align="left">Potion</td>
+<td align="left">Great Rage Potion</td>
+<td align="left">+1.1% (+9.0)</td>
+<td align="left">-1.2% (-11.1)</td>
+</tr>
+<tr class="even">
+<td align="left">Potion</td>
+<td align="left">Major Frenzy Potion</td>
+<td align="left">+0.9% (+7.3)</td>
+<td align="left">-1.4% (-13.3)</td>
+</tr>
+<tr class="odd">
+<td align="left">Potion</td>
+<td align="left">Dragonfire Potion</td>
+<td align="left">+0.6% (+4.8)</td>
+<td align="left">-1.7% (-16.2)</td>
+</tr>
+<tr class="even">
+<td align="left">Potion</td>
+<td align="left">Caustic Smog Potion</td>
+<td align="left">+0.5% (+4.5)</td>
+<td align="left">-1.7% (-15.7)</td>
+</tr>
+<tr class="odd">
+<td align="left">Flask</td>
+<td align="left">Flask of Natural Aggression</td>
+<td align="left">+2.6% (+21.2)</td>
+<td align="left">+1.9% (+17.9)</td>
+</tr>
+<tr class="even">
+<td align="left">Flask</td>
+<td align="left">Flask of Natural Accuracy</td>
+<td align="left">+1.3% (+10.6)</td>
+<td align="left">+1.2% (+11.6)</td>
+</tr>
+<tr class="odd">
+<td align="left">Flask</td>
+<td align="left">Flask of Natural Precision</td>
+<td align="left">+1.5% (+12.2)</td>
+<td align="left">+1.6% (+15.2)</td>
+</tr>
+<tr class="even">
+<td align="left">Flask</td>
+<td align="left">Flask of Natural Swiftness</td>
+<td align="left">+1.3% (+10.8)</td>
+<td align="left">+1.2% (+11.2)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Crit elixirs.</strong> Mongoose and Grizzly are both +2% crit with 25 of a stat: Agility for Mongoose, Strength for Grizzly. Alone, Grizzly is a little better: +4.6% (+38.2 DPS), against +4.1% (+34.0 DPS) for Mongoose. In the kit, Grizzly’s Strength overlaps Greater Strength’s, so it drops to the value of Owl and loses 1.6% (14.5 DPS). <strong>Grizzly with Greater Agility is just as good</strong> as Mongoose with Greater Strength (+0.0%): the same stats, swapped around. Buy whichever pair is cheaper.</p>
+<p><strong>Strength and Agility elixirs.</strong> Greater Strength in the kit. Brute Force and Ferocity both end up as 18 Strength next to Mongoose, and lose 0.5% (5.0 DPS) in the kit. Elixir of Cunning is Greater Agility with Intellect you can’t use.</p>
+<p><strong>Attack power.</strong> Winterfall Firewater and Distilled Firewater are the same 35 attack power. Use one.</p>
+<p><strong>Food.</strong> The 20 Strength foods (Smoked Desert Dumplings, Bear Bruscitti, Steaming Stag Steak) are all the same and the best. The 20 Agility foods lose 0.4% (4.1 DPS), the 40 attack power fish 0.1% (1.2 DPS), Grilled Squid’s 1% crit 0.5% (4.9 DPS). Dragonbreath Chili is worth a little alone, +0.4% (+3.3 DPS), but it takes the place of a well-fed buff, so it loses 1.2% (10.8 DPS) in the kit.</p>
+<p><strong>Weapon stones.</strong> Dense stones on both weapons: a weightstone on a mace, a sharpening stone on a sword, axe or dagger. Solid stones lose 0.4% (3.8 DPS). Frost Oil and Shadow Oil are worse than either.</p>
+<p><strong>Potions.</strong> Mighty Rage Potion, by far. Every other potion uses the same 2-minute cooldown, so it’s in place of Mighty Rage, not on top of it. Great Rage Potion loses 1.2% (11.1 DPS), Major Frenzy Potion (80 attack power for 30 seconds) 1.4% (13.3 DPS), and the damage potions, Dragonfire and Caustic Smog, lose more. Mighty Rage gives about as much attack power as Major Frenzy (60 Strength for 20 seconds, scaled by Blessing of Kings), plus a burst of rage. The Rotation chapter covers <a href="rotation.html#rotation">when to drink it</a>.</p>
+</div>
+<div id="consumables-flasks" class="section level2" number="9.5">
+<h2>
+<span class="header-section-number">9.5</span> Flasks<a class="anchor" aria-label="anchor" href="#consumables-flasks"><i class="fas fa-link"></i></a>
+</h2>
+<p>Forever’s Natural flasks give 30 Stamina everywhere, and a bonus <strong>only in Mount Hyjal, Hyjal Summit and the Barrow Deeps</strong>. wowsims counts every fight as one of those, so these numbers hold there and nowhere else. Elsewhere, a Natural flask adds no damage.</p>
+<div class="inline-table"><table class="table table-sm">
+<caption>
+<span id="tab:consumables-flasks">Table 9.4: </span>The Natural flasks in Hyjal and the Barrow Deeps, with the damage per second in brackets: alone (over no consumables), and added to the kit (against the kit).</caption>
+<colgroup>
+<col width="28%">
+<col width="39%">
+<col width="14%">
+<col width="18%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Flask</th>
+<th align="left">Bonus in Hyjal</th>
+<th align="left">Alone</th>
+<th align="left">On top of the kit</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Flask of Natural Aggression</td>
+<td align="left">+2% crit</td>
+<td align="left">+2.6% (+21.2)</td>
+<td align="left">+1.9% (+17.9)</td>
+</tr>
+<tr class="even">
+<td align="left">Flask of Natural Precision</td>
+<td align="left">2% less chance to be dodged or parried</td>
+<td align="left">+1.5% (+12.2)</td>
+<td align="left">+1.6% (+15.2)</td>
+</tr>
+<tr class="odd">
+<td align="left">Flask of Natural Accuracy</td>
+<td align="left">+2% hit</td>
+<td align="left">+1.3% (+10.6)</td>
+<td align="left">+1.2% (+11.6)</td>
+</tr>
+<tr class="even">
+<td align="left">Flask of Natural Swiftness</td>
+<td align="left">+2% haste</td>
+<td align="left">+1.3% (+10.8)</td>
+<td align="left">+1.2% (+11.2)</td>
+</tr>
+</tbody>
+</table></div>
+<p>A flask isn’t an elixir, so its crit adds to Mongoose’s. <strong>Flask of Natural Aggression is the best:</strong> +1.9% (+17.9 DPS) on top of the kit. Precision is close behind, at +1.6% (+15.2 DPS).</p>
+</div>
+<div id="consumables-conclusion" class="section level2" number="9.6">
+<h2>
+<span class="header-section-number">9.6</span> Conclusion<a class="anchor" aria-label="anchor" href="#consumables-conclusion"><i class="fas fa-link"></i></a>
+</h2>
+<ol style="list-style-type: decimal">
+<li>
+<strong>The full kit adds +13.5% (+111.3 DPS)</strong> to your damage: Mongoose, Greater Strength, Winterfall Firewater, a 20 Strength food, Mighty Rage Potion and dense stones.</li>
+<li>
+<strong>Elixirs and scrolls count each stat once.</strong> Don’t pair Ferocity with Mongoose, and don’t bother with scrolls on top of elixirs.</li>
+<li>
+<strong>The crit elixir is the most important slot</strong> (+4.1%), then Mighty Rage Potion (+2.3%).</li>
+<li>
+<strong>In Hyjal and the Barrow Deeps, add Flask of Natural Aggression:</strong> +1.9% (+17.9 DPS).</li>
+</ol>
+</div>
+<div id="consumables-changelog" class="section level2" number="9.7">
+<h2>
+<span class="header-section-number">9.7</span> Changelog<a class="anchor" aria-label="anchor" href="#consumables-changelog"><i class="fas fa-link"></i></a>
+</h2>
+<div class="inline-table"><table class="table table-sm">
+<caption>
+<span id="tab:unnamed-chunk-88">Table 9.5: </span>Consumables chapter versions, newest first.</caption>
+<colgroup>
+<col width="5%">
+<col width="6%">
+<col width="88%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Version</th>
+<th align="left">Date</th>
+<th align="left">What changed</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">0.2.0</td>
+<td align="left">2026-12-02</td>
+<td align="left">Numbers in percent (alone over no consumables, in the kit against the kit), with damage per second in brackets. Dropped the sources section.</td>
+</tr>
+<tr class="even">
+<td align="left">0.1.0</td>
+<td align="left">2026-12-01</td>
+<td align="left">First draft: what each consumable adds on its own and in a full kit, and what stacks, simmed in wowsims with pre-raid gear and raid buffs.</td>
+</tr>
+</tbody>
+</table></div>
+</div>
+</div>
+
+
+
+  <div class="chapter-nav">
+<div class="prev"><a href="rotation.html"><span class="header-section-number">8</span> Rotation</a></div>
+<div class="next"><a href="known-bugs.html"><span class="header-section-number">10</span> Known Bugs</a></div>
+</div></main><div class="col-md-3 col-lg-2 d-none d-md-block sidebar sidebar-chapter">
+    <nav id="toc" data-toggle="toc" aria-label="On this page"><h2>On this page</h2>
+      <ul class="nav navbar-nav">
+<li><a class="nav-link" href="#consumables"><span class="header-section-number">9</span> Consumables</a></li>
+<li><a class="nav-link" href="#consumables-warrior"><span class="header-section-number">9.1</span> Our warrior</a></li>
+<li><a class="nav-link" href="#consumables-stacking"><span class="header-section-number">9.2</span> What stacks</a></li>
+<li><a class="nav-link" href="#consumables-kit"><span class="header-section-number">9.3</span> The kit</a></li>
+<li><a class="nav-link" href="#consumables-slots"><span class="header-section-number">9.4</span> Each slot</a></li>
+<li><a class="nav-link" href="#consumables-flasks"><span class="header-section-number">9.5</span> Flasks</a></li>
+<li><a class="nav-link" href="#consumables-conclusion"><span class="header-section-number">9.6</span> Conclusion</a></li>
+<li><a class="nav-link" href="#consumables-changelog"><span class="header-section-number">9.7</span> Changelog</a></li>
+</ul>
+
+      <div class="book-extra">
+        <ul class="list-unstyled">
+          
+        </ul>
+</div>
+    </nav>
+</div>
+
+</div>
+</div> <!-- .container -->
+
+<footer class="bg-primary text-light mt-5"><div class="container"><div class="row">
+
+  <div class="col-12 col-md-6 mt-3">
+    <p>"<strong>Marrow’s Eternal Compendium of Dragonslaying</strong>" was written by Marrow. It was last built on 2026-12-03.</p>
+  </div>
+
+  <div class="col-12 col-md-6 mt-3">
+    <p>This book was built by the <a class="text-light" href="https://bookdown.org">bookdown</a> R package.</p>
+  </div>
+
+</div></div>
+</footer><!-- dynamically load mathjax for compatibility with self-contained --><script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    var src = "true";
+    if (src === "" || src === "true") src = "https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/latest.js?config=TeX-MML-AM_CHTML";
+    if (location.protocol !== "file:")
+      if (/^https?:/.test(src))
+        src = src.replace(/^https?:/, '');
+    script.src = src;
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script><script type="text/x-mathjax-config">const popovers = document.querySelectorAll('a.footnote-ref[data-toggle="popover"]');
+for (let popover of popovers) {
+  const div = document.createElement('div');
+  div.setAttribute('style', 'position: absolute; top: 0, left:0; width:0, height:0, overflow: hidden; visibility: hidden;');
+  div.innerHTML = popover.getAttribute('data-content');
+
+  var has_math = div.querySelector("span.math");
+  if (has_math) {
+    document.body.appendChild(div);
+    MathJax.Hub.Queue(["Typeset", MathJax.Hub, div]);
+    MathJax.Hub.Queue(function() {
+      popover.setAttribute('data-content', div.innerHTML);
+      document.body.removeChild(div);
+    })
+  }
+}
+</script>
+</body>
+</html>
