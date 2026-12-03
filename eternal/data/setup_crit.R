@@ -53,9 +53,9 @@ bt_ww_need     <- round(ladder("Forever", crit_wpn, ww_pm = ww_per_min[["Classic
 bt_ww_need_now <- round(ladder("Forever", crit_wpn)$blocks$end[2], 1)
 
 # ---- The sims ----
-# functions go into the key as their code (deparse), so where the chapter sits in the merged book doesn't change it
-crit_res <- cached_sim("crit_grid", deps = list(crit_grid, crit_versions, deparse(crit_table), gear_points, n_crit, crit_fight_len, crit_wpn, classic_k, forever_draws, C60, sim_defaults, forever_talents, forever_oct_talents, classic_talents), {
-  cl <- makeCluster(max(1, min(14, detectCores() - 2)))
+# functions go into the key as their code (stable_hash), so where the chapter sits in the merged book doesn't change it
+crit_res <- cached_sim("crit_grid", deps = list(crit_grid, crit_versions, crit_table, gear_points, n_crit, crit_fight_len, crit_wpn, classic_k, forever_draws, C60, sim_defaults, forever_talents, forever_oct_talents, classic_talents), {
+  cl <- makeCluster(getOption("wowsims.workers", max(1, min(14, detectCores() - 2))))
   on.exit(stopCluster(cl))
   clusterCall(cl, setwd, getwd())
   clusterExport(cl, c("crit_versions", "crit_table", "gear_points", "n_crit", "crit_fight_len", "crit_wpn", "classic_k", "forever_draws", "C60", "full_ap"), envir = environment())
@@ -94,7 +94,7 @@ sheet_steps <- list(
   `... Anger Management` = function(r) list(wf_icd = 1.5, extra_haste = 1, miss = 0.27 - r$hit, yellow_miss = max(0.08 - r$hit, 0), dodge = 0.065 - r$exp, anger_rps = 1 / 3),
   `... a 2.0 speed off hand (our assumptions)` = function(r) list(wf_icd = 1.5, extra_haste = 1, miss = 0.27 - r$hit, yellow_miss = max(0.08 - r$hit, 0), dodge = 0.065 - r$exp, anger_rps = 1 / 3, oh_speed = 2.0)
 )
-sheet_res <- cached_sim("crit_sheet", deps = list(sheet_rows, lapply(sheet_steps, deparse), sim_defaults, forever_oct_talents), {
+sheet_res <- cached_sim("crit_sheet", deps = list(sheet_rows, sheet_steps, sim_defaults, forever_oct_talents), {
   fixed_rates <- function(hand, dmg, speed) (if (hand == "MH") 3.46 else 1.73) * speed   # the sheet's base rage values
   expand_grid(i = seq_len(nrow(sheet_rows)), step = names(sheet_steps)) %>%
     mutate(rps = map2_dbl(i, step, function(ii, s) {
@@ -143,8 +143,8 @@ crit_res_now_ws <- now_ws_fights %>%
            any(abs(gear_points$crit - c) < 1e-9 & abs(gear_points$hit - h) < 1e-9 & gear_points$ap == a)),
          gaps = map2(gaps, keep, ~ if (.y) .x else NULL)) %>%
   select(-keep)
-crit_res_now_nb <- cached_sim("crit_grid_now", deps = list(filter(now_grid, model != "Forever"), now_versions, deparse(crit_table), gear_points, n_crit, crit_fight_len, crit_wpn, forever_draws, sim_defaults, forever_talents), {
-  cl <- makeCluster(max(1, min(14, detectCores() - 2)))
+crit_res_now_nb <- cached_sim("crit_grid_now", deps = list(filter(now_grid, model != "Forever"), now_versions, crit_table, gear_points, n_crit, crit_fight_len, crit_wpn, forever_draws, sim_defaults, forever_talents), {
+  cl <- makeCluster(getOption("wowsims.workers", max(1, min(14, detectCores() - 2))))
   on.exit(stopCluster(cl))
   clusterCall(cl, setwd, getwd())
   clusterExport(cl, c("now_versions", "crit_table", "gear_points", "n_crit", "crit_fight_len", "crit_wpn", "forever_draws"), envir = environment())

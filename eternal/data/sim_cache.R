@@ -9,15 +9,16 @@
 # The code should set its own seed, so a re-run gives the same result. To force every simulation to
 # re-run, delete data/sim_cache/.
 
-# Hash the lines, not the file bytes, so a change in line endings (git on Windows) does not count as a code change
-sim_code_hash <- function() rlang::hash(lapply(c("data/fight_sim.R", "data/flurry.R"), readLines))
-
+source("data/stable_hash.R")  # keys that are the same on every machine (the cloud and the home PC)
 source("data/sims_guard.R")   # sims run in the cloud, not on the home PC
+
+# Hash the lines, not the file bytes, so a change in line endings (git on Windows) does not count as a code change
+sim_code_hash <- function() stable_hash(lapply(c("data/fight_sim.R", "data/flurry.R"), readLines))
 
 cached_sim <- function(name, deps, code) {
   dir.create("data/sim_cache", showWarnings = FALSE)
   path <- file.path("data/sim_cache", paste0(name, ".rds"))
-  key  <- rlang::hash(list(sim_code_hash(), deparse(substitute(code)), deps))
+  key  <- stable_hash(list(sim_code_hash(), substitute(code), deps))   # the code as its parse tree (data/stable_hash.R)
   if (file.exists(path)) {
     saved <- readRDS(path)
     if (identical(saved$key, key)) return(saved$value)

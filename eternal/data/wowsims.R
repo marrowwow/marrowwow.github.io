@@ -39,6 +39,7 @@ wowsims_bin  <- function(name = "wowsimcli") {
 `%||%` <- function(a, b) if (is.null(a)) b else a
 json_obj <- function(x = list()) if (length(x)) x else structure(list(), names = character(0))   # {} in JSON
 
+source("data/stable_hash.R")      # cache keys that are the same on every machine
 source("data/sims_guard.R")       # sims run in the cloud, not on the home PC (cloud/README.md)
 source("data/wowsims_version.R")   # data/wowsims.lock, wowsims_ensure(), wowsims_build() and wowsims_update()
 
@@ -237,14 +238,14 @@ wowsims_log_events <- function(log) {
 # data/sim_cache/wowsims/name.rds (see data/wowsims_cache.R; probe = FALSE opts out of the probe on a wowsims update).
 # Returns one row per setup and fight (fight_summary's columns), plus the wowsims version as an attribute.
 wowsims_fights <- function(name, setups, n, seed0 = 1000, log = TRUE, probe = TRUE,
-                           workers = max(1, min(12, parallel::detectCores() - 2))) {
+                           workers = ws_workers()) {
   v <- wowsims_ensure()
   full <- lapply(setups, function(p) utils::modifyList(wowsims_defaults, p))
   durs <- vapply(full, `[[`, 0, "duration")
-  code <- lapply(list(fight_summary, wowsims_log_events, wowsims_exec, wowsims_request, wowsims_settings, wowsims_siml,
-                      book_weapon), deparse)
+  code <- list(fight_summary, wowsims_log_events, wowsims_exec, wowsims_request, wowsims_settings, wowsims_siml,
+               book_weapon)
   # The rotation's lines, not its path, so the cache survives moving the repo
-  key <- rlang::hash(list(setups = lapply(full, function(p) p[names(p) != "apl"]),
+  key <- stable_hash(list(setups = lapply(full, function(p) p[names(p) != "apl"]),
                           apl = lapply(full, function(p) readLines(p$apl)), n = n, seed0 = seed0, log = log, code = code))
   cache <- paste0(name, ".rds")
   probe_of <- function(value) if (probe) {
@@ -333,7 +334,7 @@ book_talents <- function(fury_pos, rank, talents = wowsims_defaults$talents) {
 # are measured on the sheet, not assumed; the result is checked, and it stops if the sheet misses by more than 0.5 AP
 # or 0.01%.
 book_bonus_stats <- function(p, ap, crit, hit) {
-  key <- rlang::hash(list(p[c("talents", "settings", "weapons", "weapon_skill", "gear", "bonus_stats", "buffs", "raid_buffs", "debuffs")], wowsims_ensure()$commit))
+  key <- stable_hash(list(p[c("talents", "settings", "weapons", "weapon_skill", "gear", "bonus_stats", "buffs", "raid_buffs", "debuffs")], wowsims_ensure()$commit))
   if (is.null(.wowsims$rates[[key]])) {
     s0 <- sheet_numbers(wowsims_sheet(p))
     probe <- function(stat, amount) sheet_numbers(wowsims_sheet(utils::modifyList(p, list(bonus_stats = c(p$bonus_stats, setNames(amount, stat))))))
@@ -357,9 +358,9 @@ book_bonus_stats <- function(p, ap, crit, hit) {
 # setups (Rage on Crit's grid) loads them at once. The folder is local to each machine (not in git); after a wowsims
 # update or a change to that code the setups are built again.
 wowsims_setups_memo <- function(name, inputs, build) {
-  code <- lapply(list(build, book_wowsims, book_bonus_stats, book_weapon, wowsims_settings, wowsims_siml, wowsims_sheet,
-                      sheet_numbers), deparse)
-  key <- rlang::hash(list(inputs, wowsims_ensure()$commit, code, wowsims_defaults))
+  code <- list(build, book_wowsims, book_bonus_stats, book_weapon, wowsims_settings, wowsims_siml, wowsims_sheet,
+               sheet_numbers)
+  key <- stable_hash(list(inputs, wowsims_ensure()$commit, code, wowsims_defaults))
   path <- file.path("data/sim_cache/setups", paste0(name, ".rds"))
   if (file.exists(path)) {
     saved <- readRDS(path)
@@ -382,8 +383,8 @@ cached_wowsims <- function(name, p = list(), probe = TRUE) {
   # The SIML names the rotation file by its absolute path; leave it out, so the cache survives moving the repo (the
   # rotation itself is in the key through its lines).
   siml_key <- sub("use \"[^\"]*\"", "use", wowsims_siml(full))
-  key <- rlang::hash(list(setup = full[names(full) != "apl"], siml = siml_key, apl = readLines(full$apl),
-                          code = deparse(wowsims_exec)))
+  key <- stable_hash(list(setup = full[names(full) != "apl"], siml = siml_key, apl = readLines(full$apl),
+                          code = wowsims_exec))
   cache <- paste0(name, ".rds")
   spec <- if (probe) ws_probe_run_spec(full, "book")
   saved <- ws_cache_read(cache, key)
@@ -399,12 +400,12 @@ cached_wowsims <- function(name, p = list(), probe = TRUE) {
 # defaults and the code that builds the warrior. So a cached job comes back without building its setup, which needs a
 # few character-sheet calls. probe = FALSE opts out of the probe on a wowsims update. Returns the results in the order
 # of `jobs`.
-cached_wowsims_many <- function(jobs, probe = TRUE, workers = max(1, min(12, parallel::detectCores() - 2))) {
+cached_wowsims_many <- function(jobs, probe = TRUE, workers = ws_workers()) {
   v <- wowsims_ensure()
-  code <- lapply(list(book_wowsims, book_bonus_stats, book_weapon, wowsims_settings, wowsims_request, wowsims_siml), deparse)
-  # Numbers are keyed to 12 significant digits: callers reach the same job by different arithmetic (0.07 - 0.01 and
-  # 0.06), and the bits that differ never reach wowsims (the SIML rounds bonus stats to 0.01).
-  keys <- lapply(jobs, function(j) rlang::hash(list(rapply(j, function(x) signif(x, 12), classes = "numeric", how = "replace"),
+  code <- list(book_wowsims, book_bonus_stats, book_weapon, wowsims_settings, wowsims_request, wowsims_siml)
+  # stable_hash keys numbers to 12 significant digits: callers reach the same job by different arithmetic (0.07 - 0.01
+  # and 0.06), and the bits that differ never reach wowsims (the SIML rounds bonus stats to 0.01).
+  keys <- lapply(jobs, function(j) stable_hash(list(j,
                                                      readLines(j$p$apl %||% wowsims_defaults$apl),
                                                      wowsims_defaults[setdiff(names(wowsims_defaults), "apl")], code)))
   cache <- file.path("jobs", paste0(names(jobs), ".rds"))
@@ -529,12 +530,12 @@ raid_sources <- function(res) {
 # Cached in data/sim_cache/wowsims/raid/name.rds, keyed on the setup and the rotation's lines (see
 # data/wowsims_cache.R; probe = FALSE opts out of the probe on a wowsims update). A preview render
 # (options(wowsims.cached_only = TRUE)) runs nothing: jobs not cached yet come back as NULL.
-raid_wowsims_many <- function(jobs, probe = TRUE, workers = max(1, min(12, parallel::detectCores() - 2))) {
+raid_wowsims_many <- function(jobs, probe = TRUE, workers = ws_workers()) {
   v <- wowsims_ensure()
   full <- lapply(jobs, function(p) utils::modifyList(raid_defaults, p))
   durs <- vapply(full, `[[`, 0, "duration")
-  code <- lapply(list(raid_request, wowsims_siml, wowsims_exec, raid_sources), deparse)
-  keys <- lapply(full, function(p) rlang::hash(list(p[names(p) != "apl"], readLines(p$apl), code)))
+  code <- list(raid_request, wowsims_siml, wowsims_exec, raid_sources)
+  keys <- lapply(full, function(p) stable_hash(list(p[names(p) != "apl"], readLines(p$apl), code)))
   cache <- file.path("raid", paste0(names(jobs), ".rds"))
   spec <- function(p) if (probe) ws_probe_run_spec(p, "raid")
   saved <- unname(Map(ws_cache_read, cache, keys))

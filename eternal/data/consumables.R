@@ -115,7 +115,7 @@ cons_runs <- function() {
 # DPS over no consumables (`over_none`) and over the full kit (`over_kit`), and the error of the mean.
 consumables_results <- function(iterations = raid_defaults$iterations, seed = raid_defaults$seed) {
   rs <- cons_runs()
-  key <- vapply(rs, function(x) rlang::hash(sort(x$lines)), "")
+  key <- vapply(rs, function(x) stable_hash(sort(x$lines, method = "radix")), "")
   u <- which(!duplicated(key))
   jobs <- stats::setNames(lapply(u, function(i) list(consumables = rs[[i]]$lines, iterations = iterations, seed = seed)),
                           paste0("cons_", substr(key[u], 1, 12), "_i", iterations, "_s", seed))

@@ -64,6 +64,8 @@ Each of these takes `probe = FALSE` to opt its cache out of the probe on a wowsi
 
 A cached result (in `data/sim_cache/wowsims/`) is keyed on what was asked: the setups, the rotation's lines, the
 seeds and iterations, and the code that builds the request and reads the result. The wowsims commit isn't in the key.
+Keys are made with `stable_hash()` (`data/stable_hash.R`), so they're the same on the PC and in a cloud session,
+whatever their versions of R.
 Instead, the ledger `data/sim_cache/wowsims/validated.tsv` records, for each cache, the wowsims commit it is
 validated for. A render uses a cache when its key matches and the ledger says it's valid for the locked commit. So a
 render with no wowsims update runs no wowsims sims, and a change to one chapter's setup re-runs only that cache.

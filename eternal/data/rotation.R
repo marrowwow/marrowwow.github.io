@@ -142,7 +142,7 @@ pot_with <- function(or = "") trimws(paste("  cast other.resource_potion if aura
 #   sources  damage per second by source for each variant (see raid_sources)
 #   raw      each variant's full result (actions, rage, ...), named "test | variant"
 rotation_results <- function(vs = rot_variants(), iterations = raid_defaults$iterations, seed = raid_defaults$seed) {
-  key <- vapply(vs, function(x) rlang::hash(if (is.null(x$duration)) list(x$apl, x$debuffs) else list(x$apl, x$debuffs, x$duration)), "")
+  key <- vapply(vs, function(x) stable_hash(if (is.null(x$duration)) list(x$apl, x$debuffs) else list(x$apl, x$debuffs, x$duration)), "")
   u <- which(!duplicated(key))
   # The rotation files live in a temporary folder: the request carries the parsed rotation, not the file's path,
   # so the cache doesn't depend on where they were written.

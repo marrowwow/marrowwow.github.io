@@ -8,6 +8,10 @@ This works because every sim result is cached in `data/sim_cache/` (tracked in g
 same on every machine (the request, the rotation file's lines, the code), and because both machines use the same
 wowsims commit: the one in `data/wowsims.lock`. A result simmed in the cloud is a cache hit at home.
 
+Every key goes through `stable_hash()` (`data/stable_hash.R`), which hashes its own text form of the inputs: code as
+its parse tree, numbers to 12 significant digits, strings as UTF-8. So keys don't depend on the version of R or its
+packages (the cloud's R comes from Ubuntu and can be older than the PC's) or on the operating system.
+
 ## The guard at home
 
 On Windows, a sim that isn't cached stops the render with its name instead of running (`data/sims_guard.R`, called by
@@ -81,7 +85,9 @@ A cloud session never reports back to a local one. When the user says it's done:
 
 2. If the lock moved, fetch wowsims so the PC can build the new commit: `git -C ..\wowsims-forever fetch origin`.
 3. Render as usual (`Rscript deploy.R` from `eternal/`). It should simulate nothing. If the guard stops, a key differs
-   between the machines: find out why; don't re-sim at home.
+   between the machines: find out why; don't re-sim at home. To see which part of the key differs, render that
+   chapter on both machines with `options(stable_hash.dump = "<folder>")` first: it writes the text of every key to
+   `<folder>/<hash>.txt`, and the two machines' files for that cache can be diffed.
 
 ## Question sims
 

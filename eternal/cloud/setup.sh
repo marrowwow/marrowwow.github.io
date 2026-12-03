@@ -4,7 +4,8 @@
 #   bash eternal/cloud/setup.sh        (from the repository root; safe to run again, it skips what is there)
 #
 # Installs Go (the version wowsims asks for), protoc and protoc-gen-go, R with the packages the book uses (binary
-# packages from Posit Package Manager, so no compiling) and pandoc. Lays out the folders the book expects next to it:
+# packages from Posit Package Manager, so no compiling; Ubuntu's r-cran-* packages where the network blocks Posit) and
+# pandoc. Cache keys don't depend on the versions of R or its packages (data/stable_hash.R), so either source will do. Lays out the folders the book expects next to it:
 #
 #   $WOW_ROOT/wowsims-forever   a full clone of wowsims forever (the book builds its locked commit from it)
 #   $WOW_ROOT/wowsims-pinned    the book's builds, one folder per commit
@@ -46,8 +47,16 @@ gover="$(sed -n 's/^toolchain go//p' <<<"$gomod")"; [ -n "$gover" ] || gover="$(
 export PATH="/usr/local/go/bin:$HOME/go/bin:$PATH"
 if ! go version 2>/dev/null | grep -q "go$gover"; then
   say "installing Go $gover"
-  curl -fsSL "https://go.dev/dl/go$gover.linux-amd64.tar.gz" -o /tmp/go.tgz
-  $SUDO rm -rf /usr/local/go && $SUDO tar -C /usr/local -xzf /tmp/go.tgz && rm /tmp/go.tgz
+  if curl -fsSL "https://go.dev/dl/go$gover.linux-amd64.tar.gz" -o /tmp/go.tgz; then
+    $SUDO rm -rf /usr/local/go && $SUDO tar -C /usr/local -xzf /tmp/go.tgz && rm /tmp/go.tgz
+  else
+    # go.dev blocked by the session's network: an installed Go fetches the same toolchain from the Go module proxy
+    command -v go >/dev/null || { echo "cloud/setup: can't download Go $gover and no Go is installed" >&2; exit 1; }
+    say "go.dev unreachable; fetching Go $gover through the Go module proxy"
+    GOTOOLCHAIN="go$gover" go version >/dev/null
+    tc="$(go env GOMODCACHE)/golang.org/toolchain@v0.0.1-go$gover.linux-amd64"
+    $SUDO rm -rf /usr/local/go && $SUDO cp -r "$tc" /usr/local/go && $SUDO chmod -R u+w /usr/local/go
+  fi
 fi
 
 # --- protoc and protoc-gen-go ------------------------------------------------------------------------------------------
@@ -72,7 +81,23 @@ lib <- Sys.getenv("R_LIBS_USER"); dir.create(lib, recursive = TRUE, showWarnings
 pkgs <- c("bookdown", "rmarkdown", "knitr", "bslib", "downlit", "xml2", "tidyverse", "plotly", "scales", "ggrepel",
           "jsonlite", "rlang", "purrr", "tibble", "yaml", "htmlwidgets")
 miss <- setdiff(pkgs, rownames(installed.packages()))
-if (length(miss)) install.packages(miss, lib = lib)
+if (length(miss)) try(install.packages(miss, lib = lib))
+miss <- setdiff(pkgs, rownames(installed.packages()))
+if (length(miss)) {   # Posit blocked by the session's network: Ubuntu's builds of the same packages
+  message("cloud/setup: Posit Package Manager unreachable; installing r-cran-* from apt")
+  sudo <- if (Sys.info()[["user"]] == "root") "" else "sudo "
+  stopifnot(system(paste0(sudo, "env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ",
+                          paste0("r-cran-", miss, collapse = " "), " >/dev/null")) == 0)
+}
+# Ubuntu's bookdown leaves out the bs4_book page template: take it from bookdown's sources at the same version
+tpl <- system.file("templates", package = "bookdown")
+if (!file.exists(file.path(tpl, "bs4_book.html"))) {
+  v <- as.character(packageVersion("bookdown"))
+  message("cloud/setup: adding bookdown ", v, "'s bs4_book.html template")
+  f <- tempfile(fileext = ".html")
+  download.file(sprintf("https://raw.githubusercontent.com/rstudio/bookdown/v%s/inst/templates/bs4_book.html", v), f, quiet = TRUE)
+  stopifnot(file.copy(f, file.path(tpl, "bs4_book.html")) || system(paste("sudo cp", f, file.path(tpl, "bs4_book.html"))) == 0)
+}
 stopifnot(all(vapply(pkgs, requireNamespace, TRUE, quietly = TRUE)))
 EOF
 

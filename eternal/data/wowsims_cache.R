@@ -39,6 +39,8 @@ ws_ledger_file <- file.path(ws_dir, "validated.tsv")
 ws_probe_fights <- 5    # fights per setup in a fight-by-fight cache's probe
 ws_probe_iters  <- 20   # iterations in a multi-iteration cache's probe
 ws_short <- function(x) substr(x, 1, 12)
+# How many R processes run sims at once: options(wowsims.workers = n), else all cores but two (at most 12)
+ws_workers <- function() getOption("wowsims.workers", max(1, min(12, parallel::detectCores() - 2)))
 
 # ---- The ledger ------------------------------------------------------------------------------------------------------
 
@@ -145,7 +147,7 @@ ws_with_build <- function(commit, code) {
 }
 
 # Run probe jobs on the build of `commit`, on parallel workers.
-ws_probe_runs <- function(jobs, commit, workers = max(1, min(12, parallel::detectCores() - 2))) {
+ws_probe_runs <- function(jobs, commit, workers = ws_workers()) {
   if (!length(jobs)) return(list())
   if (length(jobs) <= 4 || workers <= 1) return(ws_with_build(commit, lapply(jobs, ws_probe_exec)))
   dir <- wowsims_build(commit)
@@ -179,7 +181,7 @@ ws_cache_names <- function(caches) {
 
 # Called by wowsims_update(apply = TRUE) after `plan$to` is built and before the lock moves (see the top of this file).
 # Returns a list: unchanged and changed caches, and how they were decided.
-wowsims_revalidate <- function(plan, force = FALSE, workers = max(1, min(12, parallel::detectCores() - 2))) {
+wowsims_revalidate <- function(plan, force = FALSE, workers = ws_workers()) {
   A <- plan$from; B <- plan$to
   l <- ws_ledger()
   here <- l$version == ws_short(A$commit) & file.exists(file.path(ws_dir, l$cache))
