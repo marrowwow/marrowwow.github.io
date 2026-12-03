@@ -1,9 +1,9 @@
 # The wowsims commit each cache in this folder is validated for (data/wowsims_cache.R). Written by the
 # caches and by wowsims_update(); key and version are the first 12 characters of the hashes.
 cache	key	version	how
-abilities_execute.rds	c9f48c59782a	e89b707cb282	migrated
-abilities_fights.rds	100827246583	e89b707cb282	migrated
-abilities_priority.rds	741a5dbe5174	e89b707cb282	migrated
+abilities_execute.rds	d8406a542f07	e89b707cb282	ran
+abilities_fights.rds	737956ba2c26	e89b707cb282	ran
+abilities_priority.rds	40f5480f0e7c	e89b707cb282	ran
 crit_grid_now.rds	fe3410f070f2	e89b707cb282	ran
 flurry_check_0.05_off.rds	ae71fbffbb20	e89b707cb282	ran
 flurry_check_0.05_on.rds	b553c7ade83c	e89b707cb282	ran
